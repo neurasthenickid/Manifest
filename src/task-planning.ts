@@ -1,3 +1,6 @@
+import {message as i18nMessage} from './i18n';
+import {localizedError as i18nError} from './i18n';
+
 import type {Task,TaskPlan,Period,PeriodType} from './model';
 import {completionDate} from './task-completion';
 import {period,addDays} from './periods';
@@ -5,14 +8,14 @@ import {taskForDay,taskStateBefore,uniqueTasks} from './task-history';
 export const PLAN_LEVELS:PeriodType[]=['year','quarter','month','week','day'];
 export function nextPlan(type:PeriodType){return PLAN_LEVELS[PLAN_LEVELS.indexOf(type)+1];}
 export function planFor(type:PeriodType,date:string):TaskPlan{return{type,date:period(type,date).start};}
-export function validatePlan(plan:TaskPlan){if(!plan||!PLAN_LEVELS.includes(plan.type)||period(plan.type,plan.date).start!==plan.date)throw new Error('Некорректный плановый период.');}
+export function validatePlan(plan:TaskPlan){if(!plan||!PLAN_LEVELS.includes(plan.type)||period(plan.type,plan.date).start!==plan.date)throw i18nError(i18nMessage("plans.invalidPeriod"));}
 export function validateTaskLinks(task:Task,tasks:Task[]):string[]{
  const map=new Map(tasks.map(t=>[t.id,t]));map.set(task.id,task);const deps=new Set<string>();
  for(const current of [task,...[...map.values()].filter(t=>t.parentId===task.id&&t.id!==task.id)]){
   const seen=new Set([current.id]);let child=current;
-  while(child.parentId){const parent=map.get(child.parentId);if(!parent)throw new Error('Родительская задача не найдена.');if(seen.has(parent.id))throw new Error('Задача не может ссылаться на себя или образовывать цикл.');seen.add(parent.id);
-   if(!child.planPeriod||!parent.planPeriod||nextPlan(parent.planPeriod.type)!==child.planPeriod.type)throw new Error('Шаг должен принадлежать следующему уровню плана родителя.');
-   const a=period(child.planPeriod.type,child.planPeriod.date),b=period(parent.planPeriod.type,parent.planPeriod.date);if(a.start>=b.end||a.end<=b.start)throw new Error('Период шага должен пересекаться с периодом родителя.');if(current.id===task.id||parent.id===task.id){deps.add(parent.id);deps.add(child.id);}child=parent;
+  while(child.parentId){const parent=map.get(child.parentId);if(!parent)throw i18nError(i18nMessage("plans.parentMissing"));if(seen.has(parent.id))throw i18nError(i18nMessage("plans.cycleForbidden"));seen.add(parent.id);
+   if(!child.planPeriod||!parent.planPeriod||nextPlan(parent.planPeriod.type)!==child.planPeriod.type)throw i18nError(i18nMessage("plans.childLevel"));
+   const a=period(child.planPeriod.type,child.planPeriod.date),b=period(parent.planPeriod.type,parent.planPeriod.date);if(a.start>=b.end||a.end<=b.start)throw i18nError(i18nMessage("plans.periodOverlap"));if(current.id===task.id||parent.id===task.id){deps.add(parent.id);deps.add(child.id);}child=parent;
   }
  }deps.delete(task.id);return [...deps];
 }

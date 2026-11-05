@@ -1,3 +1,4 @@
+import {bindLocalizedError} from '../i18n';
 import {message as i18nMessage} from '../i18n';
 import {localizedError as i18nError} from '../i18n';
 import {t as i18nT} from '../i18n';
@@ -30,8 +31,8 @@ export function trustedDavUrl(href:string,base=YANDEX_CALDAV){
 }
 /** The user chooses the HTTPS origin; discovered hrefs cannot move credentials elsewhere. */
 export function trustedTaskUrl(href:string,base:string){const origin=new URL(base),url=new URL(href,base);if(origin.protocol!=='https:'||origin.username||origin.password||origin.search||origin.hash||url.origin!==origin.origin||url.username||url.password||url.search||url.hash)throw i18nError(i18nMessage("dav.trustedHttpsRequired"));return url.href;}
-export class DavTimeout extends Error {constructor(){super(i18nT("dav.timeout"));}}
-export class DavConflict extends Error {constructor(){super(i18nT("dav.eventChanged"));}}
+export class DavTimeout extends Error {constructor(){super(i18nT("dav.timeout"));bindLocalizedError(this,i18nMessage("dav.timeout"));}}
+export class DavConflict extends Error {constructor(){super(i18nT("dav.eventChanged"));bindLocalizedError(this,i18nMessage("dav.eventChanged"));}}
 export class CaldavClient {
  constructor(private http:DavHttp,private username:string,private password:string,private server=YANDEX_CALDAV,private component:'VEVENT'|'VTODO'='VEVENT',private timeoutMs=30000){if(!username.trim()||!password)throw i18nError(i18nMessage("dav.credentialsRequired"));trustedTaskUrl(server,server);}
  private url(href:string){return trustedTaskUrl(href,this.server);}

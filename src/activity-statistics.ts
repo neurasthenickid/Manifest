@@ -23,7 +23,7 @@ export function activityGroups(selected:Period,source:readonly PlannerRecord[],k
   const own=checks.filter(c=>c.definitionId===key.id&&c.definitionType===key.kind).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
   const cutoff=selected.end<=asOf?addDays(selected.end,-1):asOf>=selected.start?asOf:selected.start;
   const version=key.definition&&definitionAt(key.definition,cutoff),last=own.filter(c=>c.date<=cutoff).at(-1);
-  return{...key,title:version?.title??last?.title??key.definition?.versions[0].title??own[0]?.title??i18nT("workouts.savedProgram"),entries:own.filter(c=>c.finalized),drafts:own.filter(c=>!c.finalized)};
+  return{...key,get title(){return version?.title??last?.title??key.definition?.versions[0].title??own[0]?.title??i18nT("workouts.savedProgram");},entries:own.filter(c=>c.finalized),drafts:own.filter(c=>!c.finalized)};
  });
 }
 

@@ -1,3 +1,4 @@
+import {message as i18nMessage} from '../i18n';
 import {t as i18nT} from '../i18n';
 import {currentLocale} from '../i18n';
 import {setAttribute as uiSetAttr} from '../i18n';
@@ -17,7 +18,7 @@ export function renderTaskConnection(host:HTMLElement,connection:TaskConnection,
  server.addEventListener('change',()=>{try{const url=new URL(server.value);if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw new Error();edit({server:url.href,listUrl:'',verifiedListUrl:'',secretId:'',enabled:false});}catch{uiSetText(status,uiLiveText(()=>uiReadText(i18nT("connection.httpsRequired"))));status.classList.add('lp-error');}});
  login.addEventListener('change',()=>edit({username:login.value.trim(),listUrl:'',verifiedListUrl:'',secretId:'',enabled:false}));
  const check=button(host,uiLiveText(()=>uiReadText(i18nT("connection.check"))),()=>run(async()=>{if(password.value){await connection.password(password.value,remember.checked);password.value='';}await connection.discover();renderTaskConnection(host,connection,get,save,recover);}));
- const choices=[{id:'',title:i18nT("tasks.chooseList")},...connection.lists.map(l=>({id:l.url,title:l.title}))];if(s.listUrl&&!choices.some(l=>l.id===s.listUrl))choices.push({id:s.listUrl,title:i18nT("tasks.previousList")});
+ const choices=[{id:'',title:i18nMessage("tasks.chooseList")},...connection.lists.map(l=>({id:l.url,title:l.title}))];if(s.listUrl&&!choices.some(l=>l.id===s.listUrl))choices.push({id:s.listUrl,title:i18nMessage("tasks.previousList")});
  const list=select(host,uiLiveText(()=>uiReadText(i18nT("tasks.externalList"))),choices,s.listUrl);list.addEventListener('change',()=>edit({listUrl:list.value,verifiedListUrl:connection.lists.some(l=>l.url===list.value)?list.value:'',enabled:false}));
  const enabledLabel=el('label',host,undefined,'lp-setting-row'),enabled=el('input',enabledLabel);enabled.type='checkbox';enabled.checked=s.enabled;enabled.setAttribute('role','switch');uiSetAttr(enabled,'aria-label',uiLiveText(()=>uiReadText(i18nT("tasks.syncTitle"))));el('span',enabledLabel,uiLiveText(()=>uiReadText(i18nT("tasks.syncTitle"))));enabled.addEventListener('change',()=>edit({enabled:enabled.checked}));
  const sync=button(host,uiLiveText(()=>uiReadText(i18nT("connection.syncNow"))),()=>run(()=>connection.sync()),'lp-primary');

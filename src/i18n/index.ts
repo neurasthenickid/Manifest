@@ -7,10 +7,10 @@ export const LANGUAGE_NAMES:Record<Language,string>={ru:'Русский',en:'Eng
 export const LOCALES:Record<Language,string>={ru:'ru-RU',en:'en-GB',de:'de-DE',fr:'fr-FR',nl:'nl-NL',pl:'pl-PL',es:'es-ES',pt:'pt-PT'};
 export type Message=string|{readonly other:string;readonly [category:string]:string};
 export type Key=typeof messages[number][0];
-type Entry<K extends Key>=Extract<typeof messages[number],readonly[K,...unknown[]]>;
-type English<K extends Key>=Entry<K>[2];
+type EnglishMessages={[Row in typeof messages[number] as Row[0]]:Row[2]};
+type English<K extends Key>=EnglishMessages[K];
 type MessageString<T>=T extends string?T:T extends object?T[keyof T]:never;
-type Placeholders<S>=S extends `${string}{${infer P}}${infer Rest}`?P|Placeholders<Rest>:never;
+type Placeholders<S>=S extends `${infer Before}{{${string}}}${infer After}`?Placeholders<Before>|Placeholders<After>:S extends `${string}{${infer P}}${infer Rest}`?P|Placeholders<Rest>:never;
 type Names<K extends Key>=Placeholders<MessageString<English<K>>>;
 export type PlainKey={[K in Key]:[Names<K>] extends [never]?K:never}[Key];
 export type Params<K extends Key>={[P in Names<K>]:P extends 'count'?number:string|number};
@@ -25,13 +25,13 @@ export function resolveLanguage(setting:LanguageSetting,obsidianLanguage:string)
 export function validLanguage(value:unknown):value is LanguageSetting{return value==='auto'||LANGUAGES.includes(value as Language);}
 export function setLanguage(value:Language){if(value===language)return;language=value;refreshBindings();for(const listener of [...subscribers])listener();}
 export function onLanguageChange(listener:()=>void){subscribers.add(listener);return()=>{subscribers.delete(listener);};}
-export function translateMessage(message:Message,lang:Language,params:Record<string,string|number>={}):string{
- const text=typeof message==='string'?message:message[new Intl.PluralRules(LOCALES[lang]).select(Number(params.count??0))]??message.other;
- return text.replace(/\{([A-Za-z0-9_]+)\}/g,(_,key:string)=>params[key]===undefined?'':typeof params[key]==='number'?new Intl.NumberFormat(LOCALES[lang]).format(params[key]):String(params[key]));
+export function translateMessage(message:Message,lang:Language,params:Record<string,string|number>={},grammarLanguage:Language=lang):string{
+ const text=typeof message==='string'?message:message[new Intl.PluralRules(LOCALES[grammarLanguage]).select(Number(params.count??0))]??message.other;
+ return text.replace(/\{\{[^{}]*\}\}|\{([A-Za-z0-9_]+)\}/g,(token,key:string|undefined)=>key===undefined?token:params[key]===undefined?'':typeof params[key]==='number'?new Intl.NumberFormat(LOCALES[lang]).format(params[key]):String(params[key]));
 }
 export function translate<K extends Key>(lang:Language,key:K,...args:Arguments<K>):string{
- const params=(args[0]??{}) as Record<string,string|number>,value=catalogs[lang]?.[key]??catalogs.en[key];
- return value?translateMessage(value,lang,params):'Text unavailable';
+ const params=(args[0]??{}) as Record<string,string|number>,candidate=catalogs[lang]?.[key],usable=(value:Message|undefined)=>typeof value==='string'?!!value.trim():!!value?.other?.trim(),value=usable(candidate)?candidate:catalogs.en[key];
+ return usable(value)?translateMessage(value,lang,params,usable(candidate)?lang:'en'):'Text unavailable';
 }
 export function t<K extends Key>(key:K,...args:Arguments<K>):string{return translate(language,key,...args);}
 
@@ -77,6 +77,16 @@ export function displayPeriod(p:import('../model').Period):string {
 export function localizedError(value:LocalizedText):Error;
 export function localizedError<T extends Error>(value:LocalizedText,create:(message:string)=>T):T;
 export function localizedError(value:LocalizedText,create:(message:string)=>Error=message=>new Error(message)):Error {
- const error=create(value.read());Object.defineProperty(error,'message',{get:()=>value.read(),configurable:true});return error;
+ return bindLocalizedError(create(value.read()),value);
 }
-export const weekdayLabels=()=>Array.from({length:7},(_,index)=>dateText('2026-11-'+String(index+2).padStart(2,'0'),{weekday:'short'}));
+export const weekdayLabels=()=>Array.from({length:7},(_,index)=>liveText(()=>{
+ const label=displayDate('2026-11-'+String(index+2).padStart(2,'0'),{weekday:'short'});
+ return currentLanguage()==='ru'?label.charAt(0).toLocaleUpperCase(currentLocale())+label.slice(1):label;
+}));
+
+export function bindLocalizedError<T extends Error>(error:T,value:LocalizedText):T {Object.defineProperty(error,'message',{get:()=>value.read(),configurable:true});return error;}
+/** Ephemeral diagnostics keep their string-array API and serialize as ordinary strings. Saved history is never translated by text matching. */
+export function appendLocalized(target:string[],value:TextSource){Object.defineProperty(target,target.length,{get:()=>readText(value),enumerable:true,configurable:true});}
+
+/** Refresh a bound value during interaction without replacing its control or text node. */
+export function refreshLocalized(node:Element){for(const binding of bindings.get(node)?.values()??[])write(node,binding);}

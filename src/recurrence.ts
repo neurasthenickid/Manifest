@@ -1,3 +1,5 @@
+import {liveText as uiLiveText,readText as uiReadText,type TextSource} from './i18n';
+import {t as i18nT} from './i18n';
 import {message as i18nMessage} from './i18n';
 import {localizedError as i18nError} from './i18n';
 
@@ -10,30 +12,30 @@ const DAY = 86_400_000;
 const FIELD_KEYS = ['title', 'start', 'end', 'allDay', 'timezone', 'areaId','featured'] as const;
 const dayNumber = (date: string): number => Date.parse(`${date}T12:00:00Z`) / DAY;
 const wallTime = (stamp: string): number => Date.parse(stamp.length === 10 ? `${stamp}T00:00:00Z` : `${stamp}Z`);
-function invalid(message: string): never { throw i18nError(i18nMessage("validation.record",{p0:message})); }
+function invalid(message: TextSource): never { throw i18nError(uiLiveText(()=>i18nT("validation.record",{p0:uiReadText(message)}))); }
 function object(value: unknown): asserts value is Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || (Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null)) invalid('ожидался объект события');
+  if (!value || typeof value !== 'object' || Array.isArray(value) || (Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null)) invalid(i18nMessage("validation.eventObject"));
 }
-function text(value: unknown, name: string): asserts value is string {
+function text(value: unknown, name: TextSource): asserts value is string {
   if (typeof value !== 'string' || !value.trim() || value.length > 100_000) invalid(name);
 }
 function exactKeys(value: Record<string, unknown>, keys: readonly string[]): void {
-  if (Object.keys(value).some(key => !keys.includes(key))) invalid('неизвестные поля повторения/исключения');
+  if (Object.keys(value).some(key => !keys.includes(key))) invalid(i18nMessage("validation.unknownRecurrenceFields"));
 }
 export function eventFields(event: EventFields): EventFields {
   return { title: event.title, start: event.start, end: event.end, allDay: event.allDay, timezone: event.timezone, areaId: event.areaId,...(event.featured===undefined?{}:{featured:event.featured}) };
 }
 export function validateEventFields(value: unknown): asserts value is EventFields {
-  object(value); text(value.title, 'название события'); text(value.timezone, 'часовой пояс');
-  if (typeof value.areaId !== 'string' || value.areaId!==''&&!/^[A-Za-z0-9][A-Za-z0-9_-]{0,239}$/.test(value.areaId)) invalid('сфера события');
-  if (typeof value.allDay !== 'boolean') invalid('весь день');
-  if(value.featured!==undefined&&typeof value.featured!=='boolean')invalid('избранное событие');
-  try { new Intl.DateTimeFormat('en', { timeZone: value.timezone }); } catch { invalid('часовой пояс'); }
+  object(value); text(value.title, i18nMessage("validation.eventTitle")); text(value.timezone, i18nMessage("validation.timezone"));
+  if (typeof value.areaId !== 'string' || value.areaId!==''&&!/^[A-Za-z0-9][A-Za-z0-9_-]{0,239}$/.test(value.areaId)) invalid(i18nMessage("validation.eventArea"));
+  if (typeof value.allDay !== 'boolean') invalid(i18nMessage("validation.allDay"));
+  if(value.featured!==undefined&&typeof value.featured!=='boolean')invalid(i18nMessage("validation.eventFeatured"));
+  try { new Intl.DateTimeFormat('en', { timeZone: value.timezone }); } catch { invalid(i18nMessage("validation.timezone")); }
   for (const stamp of [value.start, value.end]) {
-    if (value.allDay) { if (!isLocalDate(stamp)) invalid('дата события'); }
-    else if (typeof stamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?$/.test(stamp) || !isLocalDate(stamp.slice(0, 10))) invalid('дата/время события');
+    if (value.allDay) { if (!isLocalDate(stamp)) invalid(i18nMessage("validation.eventDate")); }
+    else if (typeof stamp !== 'string' || !/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?$/.test(stamp) || !isLocalDate(stamp.slice(0, 10))) invalid(i18nMessage("validation.eventTimestamp"));
   }
-  if (wallTime(value.end as string) <= wallTime(value.start as string)) invalid('конец должен быть позже начала');
+  if (wallTime(value.end as string) <= wallTime(value.start as string)) invalid(i18nMessage("validation.endAfterStart"));
 }
 /** Original local date, independent of the actual date of an override. */
 export function isOccurrenceDate(event: Pick<CalendarEvent, 'start' | 'recurrence'>, date: LocalDate): boolean {
@@ -45,31 +47,31 @@ export function isOccurrenceDate(event: Pick<CalendarEvent, 'start' | 'recurrenc
     case 'daily': return true;
     case 'weekly': return (dayNumber(date) - dayNumber(anchor)) % 7 === 0;
     case 'weekdays': return weekday(date) <= 5;
-    default: invalid('правило повторения');
+    default: invalid(i18nMessage("validation.recurrenceRule"));
   }
 }
 /** Event payload validation. Base ID/revision/timestamp are checked by validateRecord. */
 export function validateEvent(value: unknown): void {
   object(value); validateEventFields(value);
-  if (value.schemaVersion !== 1 && value.schemaVersion !== 2) invalid('версия схемы события');
-  if (value.deleted !== undefined && typeof value.deleted !== 'boolean') invalid('удаление');
-  if (value.schemaVersion === 1 && (value.recurrence !== undefined || value.exceptions !== undefined)) invalid('повторения требуют schema2');
+  if (value.schemaVersion !== 1 && value.schemaVersion !== 2) invalid(i18nMessage("validation.eventSchemaVersion"));
+  if (value.deleted !== undefined && typeof value.deleted !== 'boolean') invalid(i18nMessage("validation.deletion"));
+  if (value.schemaVersion === 1 && (value.recurrence !== undefined || value.exceptions !== undefined)) invalid(i18nMessage("validation.recurrenceSchema"));
   if (value.recurrence !== undefined) {
     object(value.recurrence); exactKeys(value.recurrence, ['frequency', 'until']);
-    if (!['daily', 'weekly', 'weekdays'].includes(value.recurrence.frequency as string)) invalid('правило повторения');
-    if (value.recurrence.until !== undefined && (!isLocalDate(value.recurrence.until) || value.recurrence.until < value.start.slice(0, 10))) invalid('дата окончания повторений');
-    if (value.recurrence.frequency === 'weekdays' && weekday(value.start.slice(0, 10)) > 5) invalid('для повторения по будням выберите начало в Пн–Пт');
+    if (!['daily', 'weekly', 'weekdays'].includes(value.recurrence.frequency as string)) invalid(i18nMessage("validation.recurrenceRule"));
+    if (value.recurrence.until !== undefined && (!isLocalDate(value.recurrence.until) || value.recurrence.until < value.start.slice(0, 10))) invalid(i18nMessage("validation.recurrenceEnd"));
+    if (value.recurrence.frequency === 'weekdays' && weekday(value.start.slice(0, 10)) > 5) invalid(i18nMessage("validation.weekdayStart"));
   }
   if (value.exceptions !== undefined) {
     object(value.exceptions);
-    if (!value.recurrence) invalid('исключения без повторения');
-    if (Object.keys(value.exceptions).length > MAX_OCCURRENCES) invalid('слишком много исключений (максимум 10 000)');
+    if (!value.recurrence) invalid(i18nMessage("validation.exceptionsWithoutRecurrence"));
+    if (Object.keys(value.exceptions).length > MAX_OCCURRENCES) invalid(i18nMessage("validation.tooManyExceptions"));
     for (const [date, exception] of Object.entries(value.exceptions)) {
-      if (!isLocalDate(date) || !isOccurrenceDate(value, date)) invalid('исходная дата исключения не входит в серию');
+      if (!isLocalDate(date) || !isOccurrenceDate(value, date)) invalid(i18nMessage("validation.exceptionDateOutside"));
       object(exception);
       if (exception.deleted === true) exactKeys(exception, ['deleted']);
       else {
-        if (exception.deleted !== false) invalid('статус исключения');
+        if (exception.deleted !== false) invalid(i18nMessage("validation.exceptionStatus"));
         exactKeys(exception, ['deleted', 'fields']); object(exception.fields); exactKeys(exception.fields, FIELD_KEYS); validateEventFields(exception.fields);
       }
     }
@@ -94,7 +96,7 @@ export function occurrenceFor(event: CalendarEvent, originalDate: LocalDate): Ev
 /** Finite, read-only projection. Moved overrides are considered even outside the seed window. */
 export function occurrences(events: CalendarEvent[], start: LocalDate, end: LocalDate,displayZone?:string): EventOccurrence[] {
   assertLocalDate(start); assertLocalDate(end);
-  if (end <= start) throw new Error('Конец периода должен быть позже начала.');
+  if (end <= start) throw i18nError(i18nMessage("recurrence.endBeforeStart"));
   const sources = new Map<string, CalendarEvent>();
   for (const event of events) if (!sources.has(event.id) || sources.get(event.id)!.version < event.version) sources.set(event.id, event);
   const result = new Map<string, EventOccurrence>();
@@ -103,7 +105,7 @@ export function occurrences(events: CalendarEvent[], start: LocalDate, end: Loca
     if (!overlapsPeriod(fields, start, end)) return;
     const key = occurrenceKey(event.id, originalDate);
     result.set(key, { ...eventFields(fields), eventId: event.id, originalDate, sourceVersion: event.version, key });
-    if (result.size > MAX_OCCURRENCES) throw new Error('Слишком много случаев в периоде (максимум 10 000). Выберите меньший период.');
+    if (result.size > MAX_OCCURRENCES) throw i18nError(i18nMessage("recurrence.tooManyOccurrences"));
   };
   for (const event of sources.values()) {
     validateEvent(event);
@@ -128,21 +130,21 @@ export function occurrences(events: CalendarEvent[], start: LocalDate, end: Loca
 export function changeEventSeries(event: CalendarEvent, fields: EventFields, recurrence: Recurrence | undefined, resetExceptions = false): CalendarEvent {
   validateEvent(event); validateEventFields(fields);
   const scheduleChanged = event.start.slice(0, 10) !== fields.start.slice(0, 10) || event.recurrence?.frequency !== recurrence?.frequency || event.recurrence?.until !== recurrence?.until;
-  if (scheduleChanged && Object.keys(event.exceptions ?? {}).length && !resetExceptions) throw new Error('Подтвердите сброс изменений отдельных случаев перед изменением дат или правила серии.');
+  if (scheduleChanged && Object.keys(event.exceptions ?? {}).length && !resetExceptions) throw i18nError(i18nMessage("recurrence.confirmReset"));
   const next: CalendarEvent = { ...event, ...eventFields(fields), schemaVersion: recurrence || event.schemaVersion === 2 ? 2 : 1, recurrence: recurrence ? { ...recurrence } : undefined,
     exceptions: recurrence && !resetExceptions ? event.exceptions : undefined };
   validateEvent(next); return next;
 }
 export function changeEventOccurrence(event: CalendarEvent, originalDate: LocalDate, fields: EventFields | null): CalendarEvent {
   validateEvent(event);
-  if (!event.recurrence || event.deleted || !isOccurrenceDate(event, originalDate)) throw new Error('Случай не входит в активную серию.');
+  if (!event.recurrence || event.deleted || !isOccurrenceDate(event, originalDate)) throw i18nError(i18nMessage("recurrence.occurrenceOutside"));
   if (fields) validateEventFields(fields);
   const next: CalendarEvent = { ...event, exceptions: { ...event.exceptions, [originalDate]: fields ? { deleted: false, fields: eventFields(fields) } : { deleted: true } } };
   validateEvent(next); return next;
 }
 export function resetEventOccurrence(event: CalendarEvent, originalDate: LocalDate): CalendarEvent {
   validateEvent(event);
-  if (!event.recurrence || event.deleted || !isOccurrenceDate(event, originalDate)) throw new Error('Случай не входит в активную серию.');
+  if (!event.recurrence || event.deleted || !isOccurrenceDate(event, originalDate)) throw i18nError(i18nMessage("recurrence.occurrenceOutside"));
   const exceptions = { ...event.exceptions }; delete exceptions[originalDate];
   const next = { ...event, exceptions }; validateEvent(next); return next;
 }

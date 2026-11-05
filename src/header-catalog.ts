@@ -1219,7 +1219,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-ruskeala",
   "sceneId": "ruskeala",
-  "title": "Рускеала",
+  "title": i18nMessage("scenes.ruskeala"),
   "accent": "#d7ac82",
   "file": "collection/ruskeala-seasonless-morning.webp",
   "variants": [

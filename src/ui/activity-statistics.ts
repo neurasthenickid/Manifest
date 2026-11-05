@@ -1,3 +1,4 @@
+import {displayNumber} from '../i18n';
 import {displayPercent} from '../i18n';
 import {message as i18nMessage} from '../i18n';
 import {displayDate as formatDate} from '../i18n';
@@ -58,6 +59,6 @@ export function renderActivityStatistics(parent:HTMLElement,selected:Period,reco
   if(monthHeading)el('h5',box,uiLiveText(()=>uiReadText(monthName(start))));
   const headers=el('div',box,undefined,'lp-activity-weekheads');for(let i=0;i<7;i++)el('span',headers,uiLiveText(()=>formatDate(addDays('2026-11-02',i),{weekday:'short'})));
   const grid=el('div',box,undefined,'lp-activity-days');for(let i=1;i<weekday(start);i++)el('span',grid,undefined,'lp-activity-blank');
-  for(const date of dates(start,end)){if(date<selected.start||date>=selected.end){el('span',grid);continue;}const result=activityDay(group,date,asOf),b=button(grid,'',()=>{selections.day(group,selected,date);renderCard(parent.closest<HTMLElement>('.lp-activity-card')!,group);},'lp-activity-day is-'+result.state);b.dataset.statDate=date;b.dataset.activityFocus='day-'+date;uiSetAttr(b,'aria-label',uiLiveText(()=>uiReadText(`${formatDate(date)} · ${uiReadText(descriptions[result.state])}${result.total.total?' · '+result.total.done+' из '+result.total.total:''}`)));b.setAttribute('aria-pressed',String(state.day===date));if(date===asOf)b.setAttribute('aria-current','date');el('span',b,uiLiveText(()=>uiReadText(String(Number(date.slice(8))))));const mark=el('span',b,uiLiveText(()=>uiReadText(marks[result.state])),'lp-activity-mark');mark.setAttribute('aria-hidden','true');}
+  for(const date of dates(start,end)){if(date<selected.start||date>=selected.end){el('span',grid);continue;}const result=activityDay(group,date,asOf),b=button(grid,'',()=>{selections.day(group,selected,date);renderCard(parent.closest<HTMLElement>('.lp-activity-card')!,group);},'lp-activity-day is-'+result.state);b.dataset.statDate=date;b.dataset.activityFocus='day-'+date;uiSetAttr(b,'aria-label',uiLiveText(()=>uiReadText(`${formatDate(date)} · ${uiReadText(descriptions[result.state])}${result.total.total?' · '+i18nT('statistics.ratio',{p0:result.total.done,p1:result.total.total}):''}`)));b.setAttribute('aria-pressed',String(state.day===date));if(date===asOf)b.setAttribute('aria-current','date');el('span',b,uiLiveText(()=>uiReadText(displayNumber(Number(date.slice(8))))));const mark=el('span',b,uiLiveText(()=>uiReadText(marks[result.state])),'lp-activity-mark');mark.setAttribute('aria-hidden','true');}
  }
 }

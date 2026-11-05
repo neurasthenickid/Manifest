@@ -1,3 +1,4 @@
+import {displayNumber} from '../i18n';
 import {t as i18nT} from '../i18n';
 import {displayDate as formatDate} from '../i18n';
 
@@ -15,7 +16,7 @@ export function renderMiniCalendar(parent:HTMLElement,date:string,open:(type:'da
  for(let d=first;d<last;d=addDays(d,7)){
   const week=period('week',d),w=button(grid,uiLiveText(()=>uiReadText(week.key.split('-W')[1])),()=>open('week',d),'lp-mini-week');uiSetAttr(w,'aria-label',uiLiveText(()=>uiReadText(i18nT("calendar.weekNamed",{p0:week.key}))));
   for(const day of dates(d,addDays(d,7))){
-   const b=button(grid,uiLiveText(()=>uiReadText(String(Number(day.slice(8))))),()=>open('day',day),'lp-mini-date');
+   const b=button(grid,uiLiveText(()=>uiReadText(displayNumber(Number(day.slice(8))))),()=>open('day',day),'lp-mini-date');
    b.dataset.date=day;uiSetAttr(b,'aria-label',uiLiveText(()=>uiReadText(formatDate(day))));
    if(day<month.start||day>=month.end)b.classList.add('is-outside');
    if(day===today())b.classList.add('is-today');if(day===selected)b.classList.add('is-selected');

@@ -12,7 +12,8 @@ export function sortTasksByArea(tasks:readonly Task[],areas:readonly LifeArea[])
 export function taskDisplay(task:Task,areas:readonly LifeArea[]=defaultAreas()){
  const due=planDeadline(task),area=areaById(areas,task.areaId),date=task.status==='done'?completionDate(task):due;
  const emoji=ICON_EMOJI[area.icon]??'🔹',dateLabel=date?formatDate(date):undefined,title=task.title+(dateLabel?' · '+emoji+' '+dateLabel:'');
- const detail=(area?.title??task.areaId)+' · '+(task.status==='done'?i18nT("statistics.completed"):task.planPeriod&&task.planPeriod.type!=='day'?i18nT("tasks.untilPeriodEnd"):due?i18nT("tasks.deadline"):i18nT("tasks.noDeadline"))+(task.status==='done'&&task.externalStatus?.unknownTime?' · время OneTask неизвестно; день получения':'');
+ const baseDetail=(area?.title??task.areaId)+' · '+(task.status==='done'?i18nT("tasks.done"):task.planPeriod&&task.planPeriod.type!=='day'?i18nT("tasks.untilPeriodEnd"):due?i18nT("tasks.deadline"):i18nT("tasks.noDeadline"));
+ const detail=task.status==='done'&&task.externalStatus?.unknownTime?i18nT('tasks.unknownExternalTime',{p0:baseDetail}):baseDetail;
  return{title,baseTitle:task.title,emoji,date,dateLabel,detail,color:area?.color??'#7765bc'};
 }
 /** Keep native color emoji independent of the selected note's pixel font. */

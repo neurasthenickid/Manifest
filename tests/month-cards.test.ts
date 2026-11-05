@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {displayDate} from '../src/i18n';
 import {monthCardWeeks,monthCaptionLines,monthNames} from '../src/month-cards';
 import {addDays,dates,period,weekday} from '../src/periods';
 
@@ -17,7 +18,7 @@ test('Month cards cover real dates exactly once with complete Monday–Sunday ro
     assert.deepEqual(group.dates,dates(group.dates[0],addDays(group.dates[0],group.dates.length)));
     (group.dates[0]<start?before:after).add(group.dates.length);
     if(group.dates.length>1)assert.equal(group.label,monthNames[Number(group.dates[0].slice(5,7))-1]);
-    else assert(group.label.length<=4);
+    else assert.equal(group.label,displayDate(group.dates[0],{month:'short'}));
    }
   }
  }

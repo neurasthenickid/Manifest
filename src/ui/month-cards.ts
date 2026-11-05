@@ -1,3 +1,4 @@
+import {displayNumber} from '../i18n';
 import {weekdayLabels} from '../i18n';
 import {t as i18nT} from '../i18n';
 import {displayDate as formatDate} from '../i18n';
@@ -29,7 +30,7 @@ export function renderMonthCards(parent: HTMLElement, start: string, end: string
         const numbers: HTMLElement[] = [];
         for (const value of group.dates) {
           const day = button(days, '', ()=>open('day', value), 'lp-overview-date');
-          numbers.push(el('span', day, uiLiveText(()=>uiReadText(String(Number(value.slice(8))))), 'lp-overview-number'));
+          numbers.push(el('span', day, uiLiveText(()=>uiReadText(displayNumber(Number(value.slice(8))))), 'lp-overview-number'));
           day.dataset.date = value;
           uiSetAttr(day,'aria-label',uiLiveText(()=>uiReadText(formatDate(value))));
           day.setAttribute('aria-pressed', String(value === selected));

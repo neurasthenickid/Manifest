@@ -1,6 +1,6 @@
 # Manifest localization
 
-Work in progress for the isolated 1.0.13 candidate. This is not a publication or a completed translation-coverage claim.
+Manifest 1.0.13 bundles the eight catalogs locally. Choose the interface language at Settings → Manifest → Interface language.
 
 ## Contract
 
@@ -25,9 +25,9 @@ New stock notes use localized headings. Existing Markdown is not rewritten for a
 | Habit | Привычка | Habit | Gewohnheit | Habitude | Gewoonte | Nawyk | Hábito | Hábito |
 | Routine | Рутина | Routine | Routine | Routine | Routine | Rutyna | Rutina | Rotina |
 | Workout | Тренировка | Workout | Training | Entraînement | Training | Trening | Entrenamiento | Treino |
-| Program | Программа | Program | Programm | Programme | Programma | Program | Programa | Programa |
+| Programme | Программа | Programme | Programm | Programme | Programma | Program | Programa | Programa |
 | Life area | Сфера жизни | Life area | Lebensbereich | Domaine de vie | Levensgebied | Sfera życia | Área de vida | Área da vida |
 
-## Verification still required
+## Verification
 
-Complete the string inventory and remaining translations, generated-note coverage, live form/connection/command checks, all-language production browser matrix, long-text layouts, source/data preservation, final package and ready-vault ZIP. Native Obsidian, Samsung/iPhone and native-speaker review are separate checks and must not be inferred from a browser run.
+`pnpm check` verifies the source inventory, keys and parameters, settings migration, plural rules, calendar dates, generated notes, stable record IDs and CalDAV wire bytes. `pnpm test:ui` runs the production UI through the language matrix, with screenshots and explicit checks for draft and selection preservation. Its fixture uses synthetic records and a local image server. Native Obsidian, phones, external CalDAV and native-speaker review require their own verification.

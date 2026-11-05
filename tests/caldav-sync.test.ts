@@ -11,7 +11,13 @@ import {normalizeSettings} from '../src/settings';
 import {occurrences} from '../src/recurrence';
 import {projectEventTime,wallInstant} from '../src/event-time';
 import {changeEventSeries,eventFields} from '../src/recurrence';
+import {LANGUAGES,setLanguage,t} from '../src/i18n';
 const calendarUrl='https://caldav.yandex.ru/calendars/test/test/';
+test('missing import area diagnostics stay readable and live without changing records',async()=>{
+ const f=fixture();await f.store.load();f.remote();
+ const engine=new CalendarSync(f.io,f.store,f.client,{username:'test@yandex.ru',calendarUrl,areaId:'',mode:'read'}),result=await engine.sync();
+ try{assert.equal(result.issues.length,1);for(const language of LANGUAGES){setLanguage(language);assert.equal(result.issues[0].message,t('sync.importAreaMissing'));assert.equal(result.issues[0].title,t('sync.newEvents'));}assert.equal(f.store.all('event').length,0);assert.equal(f.puts,0);}finally{setLanguage('ru');}
+});
 const event=():CalendarEvent=>({...base(),kind:'event',title:'Встреча',start:'2026-10-09T10:00:00',end:'2026-10-09T11:00:00',allDay:false,timezone:'Europe/Moscow',areaId:'work'});
 function fixture(){const files=new Map<string,string>();const io:FileIO={read:async p=>files.get(p)??null,write:async(p,t)=>{files.set(p,t);},mkdir:async()=>{},list:async p=>[...files.keys()].filter(k=>k.startsWith(p+'/')),create:async(p,t)=>{if(files.has(p))return false;files.set(p,t);return true;},replace:async(p,old,t)=>{assert.equal(files.get(p),old);files.set(p,t);}};const store=new RecordStore(io),resources=new Map<string,DavResource>();let revision=1,puts=0;const calls:string[]=[];
  const client={list:async()=>[...resources.values()],get:async(url:string)=>resources.get(url)??null,put:async(url:string,data:string,etag?:string)=>{calls.push('put');const old=resources.get(url);if(etag?old?.etag!==etag:!!old)throw new DavConflict();puts++;const r={url,data,etag:'"v'+revision+++'"'};resources.set(url,r);return r;},remove:async(url:string,etag:string)=>{calls.push('delete');if(resources.get(url)?.etag!==etag)throw new DavConflict();resources.delete(url);}};

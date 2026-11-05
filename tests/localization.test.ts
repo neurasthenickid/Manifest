@@ -9,10 +9,10 @@ import {NotesService} from '../src/notes';
 import {freeNotesPosition} from '../src/ui/free-notes-position';
 import type {FileIO} from '../src/storage';
 
-const placeholders=(value:unknown):string[]=>[...new Set((typeof value==='string'?[value]:Object.values(value as object)).flatMap(s=>[...String(s).matchAll(/\{([A-Za-z0-9_]+)\}/g)].map(m=>m[1])))].sort();
+const placeholders=(value:unknown):string[]=>[...new Set((typeof value==='string'?[value]:Object.values(value as object)).flatMap(s=>[...String(s).replace(/\{\{[^{}]*\}\}/g,'').matchAll(/\{([A-Za-z0-9_]+)\}/g)].map(m=>m[1])))].sort();
 test('all eight bundled catalogs have complete nonempty messages and matching parameters',()=>{
  const keys=messages.map(row=>row[0]);assert.equal(new Set(keys).size,keys.length);
- for(const lang of LANGUAGES){assert.deepEqual(Object.keys(catalogs[lang]),keys);for(const key of keys){const value=catalogs[lang][key];for(const text of typeof value==='string'?[value]:Object.values(value))assert(text.trim(),lang+':'+key);assert.deepEqual(placeholders(value),placeholders(catalogs.en[key]),lang+':'+key);}}
+ for(const lang of LANGUAGES){assert.deepEqual(Object.keys(catalogs[lang]),keys);for(const key of keys){const value=catalogs[lang][key];for(const text of typeof value==='string'?[value]:Object.values(value)){assert(text.trim(),lang+':'+key);assert(!/[\uFFFD\uD800-\uDFFF]/u.test(text),lang+':'+key+' Unicode');}assert.deepEqual(placeholders(value),placeholders(catalogs.en[key]),lang+':'+key);}}
 });
 test('regional Obsidian languages use their base language; unsupported languages use English',()=>{
  for(const [raw,wanted] of [['de-DE','de'],['pt-BR','pt'],['pt-PT','pt'],['fr_CA','fr'],['NL-nl','nl'],['ru','ru'],['es-MX','es'],['pl-PL','pl'],['ja','en'],['','en']] as const)assert.equal(baseLanguage(raw),wanted);
@@ -72,4 +72,29 @@ test('localized errors retain class and interpolation snapshots while changing l
 test('plural session and day labels cover every requested boundary in all languages',()=>{
  for(const language of LANGUAGES)for(const count of [0,1,2,5,11,21,22,25])for(const key of ['activity.sessionCount','activity.recordedDayCount','calendar.moreFavorites','tasks.jump.listBelow','tasks.jump.boardAbove'] as const){const label=translate(language,key,{count});assert(label.includes(String(count)));assert(!/[{}]/.test(label));}
  const weeks=monthCardWeeks('2026-11-01'),outside=weeks.flatMap(w=>w.groups).find(g=>g.outside)!;const dates=JSON.stringify(weeks.map(w=>w.groups.map(g=>g.dates)));setLanguage('en');assert.match(outside.label,/oct/i);assert.equal(JSON.stringify(weeks.map(w=>w.groups.map(g=>g.dates))),dates);setLanguage('ru');assert.match(outside.label,/окт/i);
+});
+import {newTask,base,validateRecord} from '../src/domain';
+import {writeTodo,todoFields} from '../src/integrations/vtodo';
+import {writeEvent,readEvent} from '../src/integrations/ical';
+import {DavTimeout,DavConflict} from '../src/integrations/caldav';
+import {HeaderCollection} from '../src/headers/collection';
+import type {CalendarEvent} from '../src/model';
+test('changing locale never changes CalDAV fields, UID, machine dates or serialized user records',ctx=>{
+ ctx.mock.timers.enable({apis:['Date'],now:Date.UTC(2026,10,5,9)});
+ const task=newTask({title:'Семья',description:'Без времени',areaId:'work',plannedDate:'2026-12-31',dueDate:'2027-01-01'},'2026-11-05T09:00:00+03:00');
+ const event:CalendarEvent={...base('locale-event'),kind:'event',title:'Сегодня',start:'2026-12-31T23:00:00',end:'2027-01-01T00:00:00',allDay:false,timezone:'Europe/Moscow',areaId:'work'};
+ const area={title:'Семья'},before=JSON.stringify([task,event]),expected=[writeTodo(task,'stable@todo',area),todoFields(task,area),writeEvent(event,'stable@event')];
+ try{for(const language of LANGUAGES){setLanguage(language);assert.deepEqual([writeTodo(task,'stable@todo',area),todoFields(task,area),writeEvent(event,'stable@event')],expected);assert.equal(JSON.stringify([task,event]),before);assert.equal(readEvent(expected[2],'work').event.title,'Сегодня');}}finally{setLanguage('ru');}
+});
+test('live validation reasons and connection error subclasses keep their meaning across languages',()=>{
+ setLanguage('ru');let failure:Error|undefined;try{validateRecord({...newTask({title:'User text',areaId:'work'}),title:''});}catch(error){failure=error as Error;}
+ assert(failure);assert.match(failure.message,/название задачи/);const timeout=new DavTimeout(),conflict=new DavConflict();setLanguage('en');assert.equal(failure.message,'Invalid record: task title');assert(timeout instanceof DavTimeout);assert(conflict instanceof DavConflict);assert.match(timeout.message,/timed out/);assert.match(conflict.message,/Choose a version/);setLanguage('ru');
+});
+test('literal template placeholders survive translation and English fallback uses English plurals',()=>{
+ for(const language of LANGUAGES)assert(translate(language,'notes.templateMetadata').includes('{{date}}'));
+ const before=catalogs.fr['tasks.count'];try{catalogs.fr['tasks.count']='';assert.equal(translate('fr','tasks.count',{count:0}),'0 tasks');}finally{catalogs.fr['tasks.count']=before;}
+});
+test('a header collection already checking files updates its message without repeating IO',async()=>{
+ let release:()=>void=()=>{},reads=0;const wait=new Promise<void>(resolve=>release=resolve);const collection=new HeaderCollection({read:async()=>{reads++;await wait;return null;},readBinary:async()=>null,write:async()=>{},writeBinary:async()=>{},mkdir:async()=>{}},'.obsidian/plugins/life-planner',{manifest:async()=>{throw Error('not requested');},image:async()=>{throw Error('not requested');}});
+ setLanguage('ru');const ready=collection.initialize();assert.equal(collection.state.phase,'checking');assert.match(collection.state.message,/Проверка/);const count=reads;setLanguage('de');assert.match(collection.state.message,/geprüft/);assert.equal(reads,count);release();await ready;assert.equal(collection.state.phase,'missing');assert.equal(collection.state.message,translate('de','headers.notDownloaded'));setLanguage('ru');
 });

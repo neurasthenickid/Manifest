@@ -347,7 +347,7 @@ body:not(.theme-dark):not(.dark) .life-planner .lp-links .lp-sphere-tab{color:co
 }
 /* Six equal capsules include Today in the mobile layout. */
 @media(max-width:600px){.life-planner .lp-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:8px}.life-planner .lp-period-tabs,.life-planner .lp-today-group{display:contents}.life-planner .lp-nav-divider{display:none}.life-planner .lp-nav button{width:100%;min-height:44px;justify-content:center;margin:0!important}.life-planner .lp-style-tools{display:flex;gap:8px;flex-wrap:wrap}.life-planner .lp-style-tools button{min-height:44px}}
-.life-planner .lp-note-banner{position:relative;isolation:isolate}.life-planner .lp-note-banner.lp-banner-error:after{content:'Не удалось открыть обложку';position:absolute;inset:0;display:grid;place-items:center;background:var(--background-secondary)}
+.life-planner .lp-note-banner{position:relative;isolation:isolate}
 
 .life-planner{overflow-anchor:none}
 .life-planner .lp-note-banner>img{position:absolute;inset:0}
@@ -471,7 +471,7 @@ body:not(.theme-dark):not(.dark) .life-planner .lp-period h2{color:color-mix(in 
 .life-planner.lp-mobile .lp-kanban-card>.lp-mobile-task-menu{position:absolute;right:0;top:0}
 .life-planner.lp-mobile .lp-row-menu,.life-planner.lp-mobile .lp-card-menu{display:none}
 .life-planner.lp-mobile .lp-task-row{align-items:flex-start;min-width:0}
-.life-planner.lp-mobile .lp-task-row .lp-check{min-width:0;flex:1}
+.life-planner.lp-mobile .lp-task-row .lp-check{min-width:min(100%,12em);max-width:100%;flex:1 1 12em}
 .life-planner.lp-mobile .lp-task-body,.life-planner.lp-mobile .lp-kanban-card .lp-check>span{min-width:0;overflow-wrap:anywhere}
 .life-planner.lp-mobile .lp-range-control input[type=range]{touch-action:none}
 .life-planner.lp-mobile .lp-range-control{height:44px}
@@ -682,3 +682,7 @@ body.theme-dark .lp-stat-date-row input[type=date],body.dark .lp-stat-date-row i
 @container(max-width:950px){.life-planner .lp-overview-months{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container(max-width:600px){.life-planner .lp-overview-months{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:290px){.life-planner .lp-overview-caption{font-size:clamp(10px,4cqi,.72em)}.life-planner .lp-overview-date{font-size:min(.88em,8cqi)}.life-planner .lp-overview-week,.life-planner .lp-overview-head{font-size:min(.78em,6cqi)}}
+
+/* Translated filter names need room; keep the existing wrapping toolbar and touch targets. */
+.life-planner .lp-task-toolbar .lp-field{width:17em;flex:0 1 17em;max-width:100%}
+.life-planner.lp-mobile .lp-task-toolbar .lp-field{width:100%;flex:1 1 100%}

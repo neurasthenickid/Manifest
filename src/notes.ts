@@ -1,3 +1,6 @@
+import {message as i18nMessage} from './i18n';
+import {localizedError as i18nError} from './i18n';
+
 import {currentLanguage,translate,LANGUAGES,displayPeriod,displayDate,type Language} from './i18n';
 import {defaultAreas,enabledAreas,areaNoteFile} from './areas';
 import { type LocalDate, type Period, type PeriodType } from './model';
@@ -8,13 +11,12 @@ import type { PlannerSettings } from './settings';
 
 const PERIOD_TYPES: PeriodType[] = ['day', 'week', 'month', 'quarter', 'year'];
 const FOLDERS: Record<PeriodType, string> = { day: 'Daily', week: 'Weekly', month: 'Monthly', quarter: 'Quarterly', year: 'Yearly' };
-const TITLES: Record<PeriodType, string> = { day: 'День', week: 'Неделя', month: 'Месяц', quarter: 'Квартал', year: 'Год' };
 
 function scalar(raw: string): string {
   const value = raw.trim().replace(/\s+#.*$/, '').trim();
-  if (value.startsWith('"')) { const parsed: unknown = JSON.parse(value); if (typeof parsed !== 'string') throw new Error('Ожидается строка metadata.'); return parsed; }
+  if (value.startsWith('"')) { const parsed: unknown = JSON.parse(value); if (typeof parsed !== 'string') throw i18nError(i18nMessage("notes.metadataString")); return parsed; }
   if (value.startsWith("'")) {
-    if (!/^'(?:[^']|'')*'$/.test(value)) throw new Error('Некорректные кавычки metadata.');
+    if (!/^'(?:[^']|'')*'$/.test(value)) throw i18nError(i18nMessage("notes.metadataQuotes"));
     return value.slice(1, -1).replace(/''/g, "'");
   }
   return value;
@@ -25,11 +27,11 @@ function metadata(markdown: string): Map<string, string> {
   if (!/^---\r?\n/.test(text)) return data;
   const end = text.slice(text.indexOf('\n') + 1).search(/^---\s*$/m);
   const content = text.slice(text.indexOf('\n') + 1);
-  if (end < 0) throw new Error('Не закрыт блок metadata в начале заметки.');
+  if (end < 0) throw i18nError(i18nMessage("notes.metadataUnclosed"));
   for (const line of content.slice(0, end).split(/\r?\n/)) {
     const match = line.match(/^(life-planner-type|life-planner-date)\s*:\s*(.*)$/);
     if (match) {
-      if (data.has(match[1])) throw new Error(`Повторяющееся поле ${match[1]}.`);
+      if (data.has(match[1])) throw i18nError(i18nMessage("notes.duplicateMetadataField",{p0:match[1]}));
       data.set(match[1], scalar(match[2]));
     }
   }
@@ -43,7 +45,7 @@ export function resolveNoteContext(path: string, markdown: string): Period {
     const type = data.get('life-planner-type');
     const date = data.get('life-planner-date');
     if (!PERIOD_TYPES.includes(type as PeriodType) || !isLocalDate(date)) {
-      throw new Error('Нужны корректные life-planner-type и life-planner-date (YYYY-MM-DD) в metadata заметки.');
+      throw i18nError(i18nMessage("notes.requiredMetadata"));
     }
     return period(type as PeriodType, date);
   }
@@ -53,7 +55,7 @@ export function resolveNoteContext(path: string, markdown: string): Period {
       : /^\d{2}-\d{4}$/.test(filename) ? 'month'
         : /^\d{4}-Q[1-4]$/.test(filename) ? 'quarter'
           : /^\d{4}$/.test(filename) ? 'year' : undefined;
-  if (!type) throw new Error('Не удалось определить период. Добавьте metadata life-planner-type и life-planner-date.');
+  if (!type) throw i18nError(i18nMessage("notes.periodUndetermined"));
   return periodFromKey(type, filename);
 }
 
@@ -68,7 +70,7 @@ export async function dailyFilenameFormat(io:FileIO,folder:string):Promise<'DD-M
     try{if(resolveNoteContext(path,text).type!=='day')continue;}catch{continue;}
     if(match[2]==='-')legacy=true;else dotted=true;
   }
-  if(legacy&&dotted)throw new Error('В папке дневных заметок смешаны имена с точками и дефисами. Сначала выберите единый формат имён; существующие заметки не изменены.');
+  if(legacy&&dotted)throw i18nError(i18nMessage("notes.mixedDateFilenames"));
   return legacy?'DD-MM-YYYY':'DD.MM.YYYY';
 }
 
@@ -107,7 +109,7 @@ export class NotesService {
   private queue: Promise<unknown> = Promise.resolve();
   constructor(private readonly io: FileIO, readonly root = 'Planner',private settings?:()=>PlannerSettings) {}
   private areas(){return enabledAreas(this.settings?.().areas??defaultAreas());}
-  async areaNote(id:string){const area=(this.settings?.().areas??defaultAreas()).find(a=>a.id===id);if(!area)throw new Error('Сфера не найдена.');const path=`${this.root}/Areas/${areaNoteFile(area)}`;return this.serial(async()=>{await this.createIfAbsent(path,`---\nlife-planner-area-id: ${area.id}\n---\n\n# ${area.title}\n\n## ${translate(currentLanguage(),'notes.longTerm')}\n\n- \n`);return path;});}
+  async areaNote(id:string){const area=(this.settings?.().areas??defaultAreas()).find(a=>a.id===id);if(!area)throw i18nError(i18nMessage("notes.areaNotFound"));const path=`${this.root}/Areas/${areaNoteFile(area)}`;return this.serial(async()=>{await this.createIfAbsent(path,`---\nlife-planner-area-id: ${area.id}\n---\n\n# ${area.title}\n\n## ${translate(currentLanguage(),'notes.longTerm')}\n\n- \n`);return path;});}
   private folder(type:PeriodType){return this.settings?.().folders[type]??FOLDERS[type];}
   isTemplate(path:string){return path.startsWith(this.root+'/Templates/');}
   private serial<T>(work: () => Promise<T>): Promise<T> {
@@ -121,7 +123,7 @@ export class NotesService {
       if (await this.io.read(path) !== null) return false;
       await this.io.write(path, text);
     }
-    if (await this.io.read(path) !== text) throw new Error(`Создание заметки не подтверждено: ${path}`);
+    if (await this.io.read(path) !== text) throw i18nError(i18nMessage("notes.creationUnverified",{p0:path}));
     return true;
   }
   private async foundation(): Promise<void> {
@@ -141,20 +143,20 @@ export class NotesService {
         if(type)next=defaultTemplate(type);else if(path===this.root+'/Templates/Obsidian Daily Notes.md'&&text===legacyTemplate('day').replace('{{date}}','{{date:YYYY-MM-DD}}').replace('{{related_links}}',''))next=dailyNotesTemplate();else{skipped++;continue;}
       }else{try{if(metadata(text).size!==2)continue;const p=resolveNoteContext(path,text);next=simplifyStockSections(text,p,this.relatedLinks(p.type,p.start));}catch{skipped++;continue;}}
       if(next===text)continue;
-      if(!this.io.replace)throw new Error('Обновление заготовок требует защиты от конкурентной правки.');
+      if(!this.io.replace)throw i18nError(i18nMessage("notes.stockCasRequired"));
       const backup=this.root+'/Data/note-backups/'+crypto.randomUUID()+'.md';await this.createIfAbsent(backup,text);
-      if(await this.io.read(backup)!==text)throw new Error('Не подтверждена копия заметки.');
-      await this.io.replace(path,text,next);if(await this.io.read(path)!==next)throw new Error('Не подтверждено обновление заготовки.');updated++;
+      if(await this.io.read(backup)!==text)throw i18nError(i18nMessage("notes.copyUnverified"));
+      await this.io.replace(path,text,next);if(await this.io.read(path)!==next)throw i18nError(i18nMessage("notes.stockUpdateUnverified"));updated++;
     }return{updated,skipped};
   });}
   async context(path: string): Promise<Period> {
     const text = await this.io.read(path);
-    if (text === null) throw new Error('Заметка не найдена.');
+    if (text === null) throw i18nError(i18nMessage("notes.notFound"));
     return resolveNoteContext(path, text);
   }
-  private relatedLinks(type:PeriodType,date:string):string {
+  private relatedLinks(type:PeriodType,date:string,language:Language='ru'):string {
     const rank=PERIOD_TYPES.indexOf(type),types=PERIOD_TYPES.slice(rank+1);
-    return 'Периоды: '+types.map(t=>{const p=period(t,date);return '[['+this.root+'/Journal/'+this.folder(t)+'/'+p.key+'|'+TITLES[t]+']]';}).join(' · ');
+    const links=types.map(t=>{const p=period(t,date);return '[['+this.root+'/Journal/'+this.folder(t)+'/'+p.key+'|'+translate(language,`period.${t}`)+']]';}).join(' · ');return translate(language,'notes.periodLinks',{links});
   }
   async template(type:PeriodType){await this.ensureFoundation();return this.root+'/Templates/'+FOLDERS[type]+'.md';}
   /** Update only our marked code blocks. Unknown/interleaved text makes the region ineligible. */
@@ -165,12 +167,12 @@ export class NotesService {
       const text=await this.io.read(path);if(text===null)continue;if(!text.includes(WIDGET_START)&&!text.includes(LEGACY_WIDGET_START)){if(metadata(text).size)skipped++;continue;}
       const p=resolveNoteContext(path,text),next=replaceManagedWidgets(text,p.type,this.settings?.().layouts[p.type]);
       if(next===text)continue;
-      if(!this.io.replace)throw new Error('Обновление компоновки требует защиты от конкурентной правки.');
+      if(!this.io.replace)throw i18nError(i18nMessage("notes.layoutCasRequired"));
       const backup=this.root+'/Data/note-backups/'+crypto.randomUUID()+'.md';await this.io.mkdir(this.root+'/Data/note-backups');
-      if(!await this.createIfAbsent(backup,text))throw new Error('Не удалось сохранить исходную заметку.');
-      if(await this.io.read(backup)!==text)throw new Error('Копия заметки не прошла проверку.');
+      if(!await this.createIfAbsent(backup,text))throw i18nError(i18nMessage("notes.originalSaveFailed"));
+      if(await this.io.read(backup)!==text)throw i18nError(i18nMessage("notes.copyVerificationFailed"));
       await this.io.replace(path,text,next);
-      if(await this.io.read(path)!==next)throw new Error('Не подтверждено обновление компоновки: '+path);
+      if(await this.io.read(path)!==next)throw i18nError(i18nMessage("notes.layoutUpdateUnverified",{p0:path}));
       updated++;
     }return{updated,skipped};
   });}
@@ -195,30 +197,30 @@ export class NotesService {
         } catch { continue; }
         if (context.type === target.type && context.start === target.start) found.push(path);
       }
-      if (found.length > 1) throw new Error(`Найдено несколько заметок этого периода: ${found.join(', ')}. Сохраните одну корректную metadata перед продолжением.`);
+      if (found.length > 1) throw i18nError(i18nMessage("notes.multiplePeriodNotes",{p0:found.join(', ')}));
       if (found.length === 1) return found[0];
       const filenameFormat=type==='day'?await dailyFilenameFormat(this.io,canonicalFolder.slice(0,-1)):undefined;
       const key = type === 'day' ? (filenameFormat==='DD-MM-YYYY'?formatDate(target.start).replaceAll('.','-'):formatDate(target.start)) : target.key;
       const path = `${this.root}/Journal/${this.folder(type)}/${key}.md`;
       const aliases = type === 'day' ? [path, `${canonicalFolder}${formatDate(target.start).replaceAll('.', '-')}.md`,`${canonicalFolder}${formatDate(target.start)}.md`] : [path];
       for (const alias of new Set(aliases)) {
-        if (await this.io.read(alias) !== null) throw new Error(`Путь занят заметкой другого или некорректного периода: ${alias}`);
+        if (await this.io.read(alias) !== null) throw i18nError(i18nMessage("notes.pathOccupied",{p0:alias}));
       }
       let template = await this.io.read(`${this.root}/Templates/${FOLDERS[type]}.md`);
-      if (template === null) throw new Error('Шаблон периода не найден.');
+      if (template === null) throw i18nError(i18nMessage("notes.templateMissing"));
       // Render only byte-exact stock template content in the active language; never rewrite its source.
       const layout=this.settings?.().layouts[type];
       if(LANGUAGES.some(language=>replaceManagedWidgets(template!,type,layout)===defaultTemplate(type,layout,language)))template=defaultTemplate(type,layout);
 
-      const values: Record<string, string> = { date: target.start, start: target.start, end: target.end, type, key: target.key, label: displayPeriod(target), title: translate(currentLanguage(),`period.${type}`), date_display: displayDate(target.start), related_links:this.relatedLinks(type,target.start) };
+      const values: Record<string, string> = { date: target.start, start: target.start, end: target.end, type, key: target.key, label: displayPeriod(target), title: translate(currentLanguage(),`period.${type}`), date_display: displayDate(target.start), related_links:this.relatedLinks(type,target.start,currentLanguage()) };
       let content = template.replace(/\{\{(date|start|end|type|key|label|title|date_display|related_links)\}\}/g, (_, name: string) => values[name]);
       if(this.settings)content=replaceManagedWidgets(content,type,this.settings().layouts[type]);
       const explicit = metadata(content);
       const resolved = resolveNoteContext(path, content);
-      if (explicit.size !== 2 || resolved.type !== target.type || resolved.start !== target.start) throw new Error('Шаблон должен сохранять правильные life-planner-type и life-planner-date: {{date}}.');
+      if (explicit.size !== 2 || resolved.type !== target.type || resolved.start !== target.start) throw i18nError(i18nMessage("notes.templateMetadata"));
       if (!await this.createIfAbsent(path, content)) {
         const existing = await this.context(path);
-        if (existing.type !== target.type || existing.start !== target.start) throw new Error('Другой файл занял путь создаваемой заметки.');
+        if (existing.type !== target.type || existing.start !== target.start) throw i18nError(i18nMessage("notes.createdPathTaken"));
       }
       return path;
     });
@@ -233,11 +235,11 @@ export function managedWidgets(type:PeriodType,layout?:WidgetModule[]):string {
 }
 export function replaceManagedWidgets(markdown:string,type:PeriodType,layout?:WidgetModule[]):string {
  const legacy=markdown.includes(LEGACY_WIDGET_START)||markdown.includes(LEGACY_WIDGET_END);
- if(legacy&&(markdown.includes(WIDGET_START)||markdown.includes(WIDGET_END)))throw new Error('Смешаны форматы границ виджетов. Текст не изменён.');
+ if(legacy&&(markdown.includes(WIDGET_START)||markdown.includes(WIDGET_END)))throw i18nError(i18nMessage("notes.mixedWidgetMarkers"));
  const startMarker=legacy?LEGACY_WIDGET_START:WIDGET_START,endMarker=legacy?LEGACY_WIDGET_END:WIDGET_END,start=markdown.indexOf(startMarker),end=markdown.indexOf(endMarker);
  if(start<0&&end<0)return markdown;
- if(start<0||end<start||markdown.indexOf(startMarker,start+1)!==-1||markdown.indexOf(endMarker,end+1)!==-1)throw new Error('Неоднозначные границы виджетов. Текст не изменён.');
+ if(start<0||end<start||markdown.indexOf(startMarker,start+1)!==-1||markdown.indexOf(endMarker,end+1)!==-1)throw i18nError(i18nMessage("notes.ambiguousWidgetMarkers"));
  const body=markdown.slice(start+startMarker.length,end),remaining=body.replace(/```life-planner\r?\n[a-z-]+\r?\n```/g,'').trim();
- if(remaining)throw new Error('В служебном участке есть пользовательский текст. Перенесите его между участками до смены порядка; текст не изменён.');
+ if(remaining)throw i18nError(i18nMessage("notes.userTextInManagedRegion"));
  return markdown.slice(0,start)+managedWidgets(type,layout)+markdown.slice(end+endMarker.length);
 }
