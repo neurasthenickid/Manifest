@@ -1,4 +1,4 @@
-import {currentLanguage,translate,LANGUAGES,type Language} from './i18n';
+import {currentLanguage,translate,LANGUAGES,displayPeriod,displayDate,type Language} from './i18n';
 import {defaultAreas,enabledAreas,areaNoteFile} from './areas';
 import { type LocalDate, type Period, type PeriodType } from './model';
 import { isLocalDate, period, periodFromKey, formatDate } from './periods';
@@ -210,7 +210,7 @@ export class NotesService {
       const layout=this.settings?.().layouts[type];
       if(LANGUAGES.some(language=>replaceManagedWidgets(template!,type,layout)===defaultTemplate(type,layout,language)))template=defaultTemplate(type,layout);
 
-      const values: Record<string, string> = { date: target.start, start: target.start, end: target.end, type, key: target.key, label: target.label, title: TITLES[type], date_display: formatDate(target.start), related_links:this.relatedLinks(type,target.start) };
+      const values: Record<string, string> = { date: target.start, start: target.start, end: target.end, type, key: target.key, label: displayPeriod(target), title: translate(currentLanguage(),`period.${type}`), date_display: displayDate(target.start), related_links:this.relatedLinks(type,target.start) };
       let content = template.replace(/\{\{(date|start|end|type|key|label|title|date_display|related_links)\}\}/g, (_, name: string) => values[name]);
       if(this.settings)content=replaceManagedWidgets(content,type,this.settings().layouts[type]);
       const explicit = metadata(content);

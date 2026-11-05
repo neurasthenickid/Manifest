@@ -1,3 +1,4 @@
+import {t as i18nT} from '../i18n';
 import {message as i18nMessage} from '../i18n';
 import {liveText as uiLiveText,readText as uiReadText} from '../i18n';
 
@@ -10,7 +11,7 @@ export const CALENDAR_VIEW='life-planner-calendar';
 export class PlannerCalendarView extends ItemView {
  private date=today();private disposed=false;
  constructor(leaf:WorkspaceLeaf,private plugin:LifePlannerPlugin){super(leaf);}
- getViewType(){return CALENDAR_VIEW;}getDisplayText(){return 'Manifest · Календарь';}getIcon(){return 'calendar-days';}
+ getViewType(){return CALENDAR_VIEW;}getDisplayText(){return i18nT("calendar.sidebarTitle");}getIcon(){return 'calendar-days';}
  async onOpen(){this.contentEl.classList.add('life-planner','lp-sidebar');this.registerEvent(this.app.workspace.on('active-leaf-change',()=>{void this.follow();}));this.registerEvent(this.app.vault.on('create',()=>this.render()));this.registerEvent(this.app.vault.on('delete',()=>this.render()));this.render();await this.follow();}
  async onClose(){this.disposed=true;this.contentEl.replaceChildren();}
  private async follow(){if(!this.plugin.settings.sidebar.follow)return;const file=this.app.workspace.getActiveFile();if(!file||this.plugin.notes.isTemplate(file.path))return;try{const context=await this.plugin.notes.context(file.path);if(this.disposed)return;this.date=this.plugin.stateForActive().dateFor(context,today());this.render();}catch{/* Ordinary notes do not change calendar selection. */}}

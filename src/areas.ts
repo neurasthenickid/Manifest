@@ -1,3 +1,4 @@
+import {localizedError as i18nError} from './i18n';
 import {t as i18nT,message as i18nMessage} from './i18n';
 import {object} from './json';
 import {AREAS,type LifeArea} from './model';
@@ -17,7 +18,7 @@ export const enabledAreas=(areas:readonly LifeArea[])=>areas.filter(a=>a.enabled
 export function areaById(areas:readonly LifeArea[],id:string):LifeArea{return areas.find(a=>a.id===id)??{id,title:id===''?i18nT("areas.none"):AREAS.find(a=>a.id===id)?.title??id,color:id===''?'#8a929d':'#8873bf',icon:'circle',enabled:false,titleHistory:[]};}
 /** Include a disabled/unknown selection only when editing that existing record. */
 export function areaOptions(areas:readonly LifeArea[],existing?:string){const options=enabledAreas(areas).map(a=>({...a}));if(existing&&!options.some(a=>a.id===existing)){const a=areaById(areas,existing);options.push({...a,title:i18nT('areas.disabledTitle',{title:a.title})});}return options;}
-export function assertAreaSelection(areas:readonly LifeArea[],chosen:string,existing?:string){if(chosen&&chosen===existing)return;if(!areas.some(a=>a.id===chosen&&a.enabled))throw new Error(i18nT("areas.selectEnabled"));}
-export function renameArea(area:LifeArea,title:string):LifeArea{const value=title.trim();if(!value||value.length>120)throw new Error(i18nT("areas.titleLength"));return value===area.title?area:{...area,title:value,titleHistory:[...(area.titleHistory??[]),{title:area.title,at:new Date().toISOString()}]};}
+export function assertAreaSelection(areas:readonly LifeArea[],chosen:string,existing?:string){if(chosen&&chosen===existing)return;if(!areas.some(a=>a.id===chosen&&a.enabled))throw i18nError(i18nMessage("areas.selectEnabled"));}
+export function renameArea(area:LifeArea,title:string):LifeArea{const value=title.trim();if(!value||value.length>120)throw i18nError(i18nMessage("areas.titleLength"));return value===area.title?area:{...area,title:value,titleHistory:[...(area.titleHistory??[]),{title:area.title,at:new Date().toISOString()}]};}
 export const areaNoteFile=(area:LifeArea)=>(AREAS.find(a=>a.id===area.id)?.title??area.id)+'.md';
 export const areaStatisticsView=(count:number)=>count>=3&&count<=8?'wheel':'bars';

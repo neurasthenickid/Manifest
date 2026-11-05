@@ -1,3 +1,4 @@
+import {t as i18nT} from '../i18n';
 import {displayDate as formatDate} from '../i18n';
 import {liveText as uiLiveText,readText as uiReadText,setText as uiSetText} from '../i18n';
 
@@ -11,8 +12,8 @@ export function sortTasksByArea(tasks:readonly Task[],areas:readonly LifeArea[])
 export function taskDisplay(task:Task,areas:readonly LifeArea[]=defaultAreas()){
  const due=planDeadline(task),area=areaById(areas,task.areaId),date=task.status==='done'?completionDate(task):due;
  const emoji=ICON_EMOJI[area.icon]??'🔹',dateLabel=date?formatDate(date):undefined,title=task.title+(dateLabel?' · '+emoji+' '+dateLabel:'');
- const detail=(area?.title??task.areaId)+' · '+(task.status==='done'?'выполнено':task.planPeriod&&task.planPeriod.type!=='day'?'до конца периода':due?'срок':'без срока')+(task.status==='done'&&task.externalStatus?.unknownTime?' · время OneTask неизвестно; день получения':'');
- return{title,baseTitle:task.title,emoji,dateLabel,detail,color:area?.color??'#7765bc'};
+ const detail=(area?.title??task.areaId)+' · '+(task.status==='done'?i18nT("statistics.completed"):task.planPeriod&&task.planPeriod.type!=='day'?i18nT("tasks.untilPeriodEnd"):due?i18nT("tasks.deadline"):i18nT("tasks.noDeadline"))+(task.status==='done'&&task.externalStatus?.unknownTime?' · время OneTask неизвестно; день получения':'');
+ return{title,baseTitle:task.title,emoji,date,dateLabel,detail,color:area?.color??'#7765bc'};
 }
 /** Keep native color emoji independent of the selected note's pixel font. */
-export function renderTaskTitle(parent:HTMLElement,info:ReturnType<typeof taskDisplay>){parent.append(parent.ownerDocument.createTextNode(info.baseTitle));if(info.dateLabel){parent.append(parent.ownerDocument.createTextNode(' · '));const emoji=parent.createSpan();emoji.className='lp-task-emoji';emoji.setAttribute('aria-hidden','true');uiSetText(emoji,uiLiveText(()=>uiReadText(info.emoji)));parent.append(emoji,parent.ownerDocument.createTextNode(' '+info.dateLabel));}}
+export function renderTaskTitle(parent:HTMLElement,info:ReturnType<typeof taskDisplay>){parent.append(parent.ownerDocument.createTextNode(info.baseTitle));if(info.dateLabel){parent.append(parent.ownerDocument.createTextNode(' · '));const emoji=parent.createSpan();emoji.className='lp-task-emoji';emoji.setAttribute('aria-hidden','true');uiSetText(emoji,uiLiveText(()=>uiReadText(info.emoji)));parent.append(emoji);const date=parent.createSpan();uiSetText(date,uiLiveText(()=>info.date?' '+formatDate(info.date):''));parent.append(date);}}

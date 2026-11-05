@@ -1,7 +1,12 @@
+import {currentLanguage,displayDate} from './i18n';
 import { addDays, dates, period, weekday } from './periods';
 
-export const monthNames = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
-const shortNames = ['янв.','фев.','мар.','апр.','май','июн.','июл.','авг.','сен.','окт.','ноя.','дек.'];
+const legacyMonthNames = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const legacyShortNames = ['янв.','фев.','мар.','апр.','май','июн.','июл.','авг.','сен.','окт.','ноя.','дек.'];
+const monthLabels=(short:boolean)=>Array.from({length:12},(_,index)=>short?legacyShortNames[index]:legacyMonthNames[index]).map((_,index)=>index);
+// Explicit locale getters retain the approved Russian abbreviations and keep array access compatible.
+export const monthNames:string[]=monthLabels(false).map(()=> '');const shortNames:string[]=monthLabels(true).map(()=> '');
+for(let index=0;index<12;index++)for(const [labels,short] of [[monthNames,false],[shortNames,true]] as const)Object.defineProperty(labels,index,{get:()=>currentLanguage()==='ru'?(short?legacyShortNames:legacyMonthNames)[index]:displayDate(`2026-${String(index+1).padStart(2,'0')}-01`,{month:short?'short':'long'}),enumerable:true,configurable:true});
 export interface MonthDateGroup { dates: string[]; outside: boolean; label: string }
 /** Calendar-only projection: no records, settings or date assignments are written. */
 export function monthCardWeeks(date: string) {
@@ -19,7 +24,7 @@ export function monthCardWeeks(date: string) {
     }
     for (const group of groups) if (group.outside) {
       const index = Number(group.dates[0].slice(5, 7)) - 1;
-      group.label = (group.dates.length === 1 ? shortNames : monthNames)[index];
+      Object.defineProperty(group,'label',{get:()=>(group.dates.length===1?shortNames:monthNames)[index],enumerable:true,configurable:true});
     }
     weeks.push({start: day, key: period('week', day).key, groups});
   }

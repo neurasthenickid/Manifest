@@ -19,7 +19,9 @@ import { NotesService } from './notes';
 import {configureDailyNotes,dailyNotesStartupChoice,ownsDailyNotes} from './daily-notes';
 import { PlannerWidget } from './ui/widget';
 import { button, el, field, select } from './ui/elements';
-import { formatDate, parseDate, today } from './periods';
+import {today} from './periods';
+import {displayDate as formatDate} from './i18n';
+import {parseInputDate as parseDate} from './ui/date-input';
 import type { PeriodType, RecordKind } from './model';
 import { widgetModule, type WidgetModule } from './ui/modules';
 import { acquirePlannerWidth } from './ui/layout';
@@ -195,7 +197,7 @@ export default class LifePlannerPlugin extends Plugin {
     const modal=new Modal(this.app);el('h2',modal.contentEl,uiLiveText(()=>uiReadText('Восстановление записи')));el('p',modal.contentEl,uiLiveText(()=>uiReadText('Выберите предыдущую версию. Текущий файл будет сохранён в recovery-originals.')));
     const ids=new Set([...this.store.issues.map(i=>i.id).filter((id):id is string=>!!id),...(['task','event','visibility','day-rating','area-rating','daily-area-rating','definition','checkin'] as const).flatMap(k=>this.store.all(k).map(r=>r.id))]);
     const status=el('p',modal.contentEl);let found=false;
-    for(const id of ids){for(const path of await this.store.backups(id)){let label=`${id} · ${path.split('/').at(-1)}`;try{const backup=parseJSON(await this.io.read(path)??'null');validateRecord(backup);if(backup.kind==='task')label=`${backup.title} · ${backup.status==='done'?'выполнено':backup.status==='doing'?'в работе':'не выполнено'} · ${this.settings.areas.find(a=>a.id===backup.areaId)?.title??backup.areaId} · версия ${backup.version}`+(backup.plannedDate?' · план '+formatDate(backup.plannedDate):'')+(backup.dueDate?' · срок '+formatDate(backup.dueDate):'')+(backup.description?' · '+backup.description.slice(0,120):'');}catch{continue;}found=true;button(modal.contentEl,uiLiveText(()=>uiReadText(label)),()=>{void this.store.recover(id,path).then(()=>{modal.close();new Notice('Запись восстановлена');}).catch(e=>{status.textContent=String(e);});});}}
+    for(const id of ids){for(const path of await this.store.backups(id)){let label=`${id} · ${path.split('/').at(-1)}`;try{const backup=parseJSON(await this.io.read(path)??'null');validateRecord(backup);if(backup.kind==='task')label=`${backup.title} · ${backup.status==='done'?i18nT("statistics.completed"):backup.status==='doing'?'в работе':'не выполнено'} · ${this.settings.areas.find(a=>a.id===backup.areaId)?.title??backup.areaId} · версия ${backup.version}`+(backup.plannedDate?' · план '+formatDate(backup.plannedDate):'')+(backup.dueDate?' · срок '+formatDate(backup.dueDate):'')+(backup.description?' · '+backup.description.slice(0,120):'');}catch{continue;}found=true;button(modal.contentEl,uiLiveText(()=>uiReadText(label)),()=>{void this.store.recover(id,path).then(()=>{modal.close();new Notice('Запись восстановлена');}).catch(e=>{status.textContent=String(e);});});}}
     if(!found)el('p',modal.contentEl,uiLiveText(()=>uiReadText('Проверенных предыдущих версий пока нет. Исходные файлы сохранены; не заменяйте их пустыми данными.')));modal.open();
   }
 }

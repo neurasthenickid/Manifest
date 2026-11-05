@@ -72,3 +72,11 @@ export function displayPeriod(p:import('../model').Period):string {
  if(p.type==='quarter')return t('calendar.quarterTitle',{p0:String(Math.ceil(Number(p.start.slice(5,7))/3)),p1:p.start.slice(0,4)});
  return p.start.slice(0,4);
 }
+
+/** Retain the original Error class/cause and stable interpolation values while its UI message follows language changes. */
+export function localizedError(value:LocalizedText):Error;
+export function localizedError<T extends Error>(value:LocalizedText,create:(message:string)=>T):T;
+export function localizedError(value:LocalizedText,create:(message:string)=>Error=message=>new Error(message)):Error {
+ const error=create(value.read());Object.defineProperty(error,'message',{get:()=>value.read(),configurable:true});return error;
+}
+export const weekdayLabels=()=>Array.from({length:7},(_,index)=>dateText('2026-11-'+String(index+2).padStart(2,'0'),{weekday:'short'}));

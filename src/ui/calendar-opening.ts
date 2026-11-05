@@ -1,3 +1,6 @@
+import {message as i18nMessage} from '../i18n';
+import {localizedError as i18nError} from '../i18n';
+
 import type {Workspace, WorkspaceItem,WorkspaceLeaf,View} from 'obsidian';
 export interface CalendarPreferences {enabled:boolean;side:'left'|'right'}
 /** Restored background leaves may still have DeferredView. Inspect saved type too. */
@@ -47,7 +50,7 @@ export class SingleCalendar {
   if(leaf&&this.otherSide(leaf)){for(const existing of calendars)existing.detach();leaf=undefined;}
   if(leaf){for(const extra of calendars)if(extra!==leaf)extra.detach();return leaf;}
   const created=this.side()==='left'?this.workspace.getLeftLeaf(false):this.workspace.getRightLeaf(false);
-  if(!created)throw new Error('Не удалось создать боковую вкладку календаря.');
+  if(!created)throw i18nError(i18nMessage("calendar.sidebarCreateFailed"));
   leaf=created;this.creating=leaf;
   try{await leaf.setViewState({type:this.type,active:false});if(generation!==this.generation){leaf.detach();return;}return leaf;}
   catch(error){leaf.detach?.();throw error;}

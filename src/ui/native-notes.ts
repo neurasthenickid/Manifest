@@ -1,4 +1,6 @@
-import {t as i18nT} from '../i18n';
+import {message as i18nMessage} from '../i18n';
+import {localizedError as i18nError} from '../i18n';
+
 import {startTimeout} from '../timers';
 import type {Editor,TFile,WorkspaceLeaf} from 'obsidian';
 import {freeNotesPatch,freeNotesPosition} from './free-notes-position';
@@ -12,8 +14,8 @@ export async function openFreeNotesEditor(leaf:WorkspaceLeaf,file:TFile,reveal:(
   if(view.file?.path===file.path&&candidate&&typeof candidate.getValue==='function'&&typeof candidate.setCursor==='function'&&typeof candidate.replaceRange==='function'){editor=candidate;break;}
   await wait(50);
  }
- if(!editor)throw new Error(i18nT("notes.editorNotReady"));
- const source=editor.getValue(),position=freeNotesPosition(source);if(!position)throw new Error(i18nT("notes.freeNotesMissing"));
+ if(!editor)throw i18nError(i18nMessage("notes.editorNotReady"));
+ const source=editor.getValue(),position=freeNotesPosition(source);if(!position)throw i18nError(i18nMessage("notes.freeNotesMissing"));
  const patch=freeNotesPatch(source);if(patch)editor.replaceRange(patch.replacement,editor.offsetToPos(patch.from),editor.offsetToPos(patch.to));
  const target=freeNotesPosition(editor.getValue())!;editor.setCursor(target);editor.scrollIntoView({from:target,to:target},true);editor.focus();return editor;
 }

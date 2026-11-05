@@ -1,3 +1,5 @@
+import {message as i18nMessage} from './i18n';
+import {localizedError as i18nError} from './i18n';
 import {t as i18nT} from './i18n';
 import type { Base, Checkin, Definition, DefinitionVersion, LocalDate, PlannerRecord, Task, TaskSnapshot, Visibility } from './model';
 import { assertLocalDate, isLocalDate, weekday } from './periods';
@@ -6,7 +8,7 @@ import {validatePlan} from './task-planning';
 import {planDeadline} from './plan-policy';
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,239}$/;
-function fail(message: string): never { throw new Error(i18nT("validation.record",{p0:message})); }
+function fail(message: string): never { throw i18nError(i18nMessage("validation.record",{p0:message})); }
 function obj(value: unknown): asserts value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || (Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null)) fail(i18nT("validation.objectExpected"));
 }
@@ -193,14 +195,14 @@ export function archiveDefinition(definition:Definition,value:LocalDate,archived
 export function appendDefinitionVersion(definition: Definition, next: DefinitionVersion): Definition {
   validateRecord(definition);
   const previous = definition.versions[definition.versions.length - 1];
-  if (next.effectiveDate <= previous.effectiveDate) throw new Error(i18nT("lists.versionMustBeLater"));
+  if (next.effectiveDate <= previous.effectiveDate) throw i18nError(i18nMessage("lists.versionMustBeLater"));
   const version: DefinitionVersion = {
     effectiveDate: next.effectiveDate,
     title: next.title.trim(),
     weekdays: [...next.weekdays],
     items: next.items.map(item => ({ id: item.id, title: item.title.trim() })),
   };
-  if (definition.type === 'habit' && version.items.length !== 1) throw new Error(i18nT("habits.oneAction"));
+  if (definition.type === 'habit' && version.items.length !== 1) throw i18nError(i18nMessage("habits.oneAction"));
   const result: Definition = { ...definition, versions: [...definition.versions, version] };
   validateRecord(result);
   return result;
@@ -213,7 +215,7 @@ export function setDefinitionVersion(definition:Definition,next:DefinitionVersio
 }
 export function newCheckin(definition: Definition, value: LocalDate): Checkin {
   const version = definitionAt(definition, value);
-  if (!version || !version.weekdays.includes(weekday(value))) throw new Error(i18nT("lists.notScheduled"));
+  if (!version || !version.weekdays.includes(weekday(value))) throw i18nError(i18nMessage("lists.notScheduled"));
   return { ...base(checkinId(definition.id, value)), kind: 'checkin', definitionId: definition.id, date: value, definitionType: definition.type,
     title: version.title, items: version.items.map(item => ({ ...item })), states: {}, finalized: false, comment: '' };
 }

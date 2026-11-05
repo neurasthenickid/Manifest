@@ -1,7 +1,8 @@
+import {weekdayLabels} from '../i18n';
 import {t as i18nT} from '../i18n';
 import {displayDate as formatDate} from '../i18n';
 import {liveText as uiLiveText,readText as uiReadText,setAttribute as uiSetAttr} from '../i18n';
-import { monthCardWeeks, monthCaptionLines, monthNames } from '../month-cards';
+import { monthCardWeeks, monthCaptionLines } from '../month-cards';
 import { period, today } from '../periods';
 import { button, el } from './elements';
 
@@ -14,9 +15,9 @@ export function renderMonthCards(parent: HTMLElement, start: string, end: string
     const month = period('month', date);
     const card = el('section', parent, undefined, 'lp-overview-month');
     card.dataset.month = month.start;
-    button(card, uiLiveText(()=>uiReadText(`${monthNames[Number(date.slice(5,7))-1]} ${date.slice(0,4)} г.`)), ()=>open('month', month.start), 'lp-overview-title');
+    button(card, uiLiveText(()=>uiReadText(formatDate(date,{month:'long',year:'numeric'}))), ()=>open('month', month.start), 'lp-overview-title');
     const heading = el('div', card, undefined, 'lp-overview-row lp-overview-head');
-    for (const text of ['№','Пн','Вт','Ср','Чт','Пт','Сб','Вс']) el('span', heading, uiLiveText(()=>uiReadText(text)));
+    for (const text of ['№',...weekdayLabels()]) el('span', heading, uiLiveText(()=>uiReadText(text)));
     for (const week of monthCardWeeks(date)) {
       const row = el('div', card, undefined, 'lp-overview-row');
       const weekButton = button(row, uiLiveText(()=>uiReadText(week.key.split('-W')[1])), ()=>open('week', week.start), 'lp-overview-week');

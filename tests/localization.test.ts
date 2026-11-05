@@ -58,3 +58,18 @@ if(false){
  // @ts-expect-error unknown interpolation argument
  t('tasks.count',{count:2,other:1});
 }
+
+import {parseInputDate} from '../src/ui/date-input';
+import {localizedError} from '../src/i18n';
+import {monthCardWeeks} from '../src/month-cards';
+test('all supported display dates round-trip without shifting a calendar day or machine key',()=>{
+ const previous=currentLanguage();try{for(const language of LANGUAGES){setLanguage(language);for(const day of ['2026-12-31','2027-01-01','2028-02-29']){assert.equal(parseInputDate(displayDate(day)),day);assert.equal(parseInputDate(day),day);}assert.equal(parseInputDate('31.12.2026'),'2026-12-31');for(const invalid of ['31/02/2026','13/13/2026','2026-02-29','tomorrow'])assert.throws(()=>parseInputDate(invalid));}}finally{setLanguage(previous);}
+});
+test('localized errors retain class and interpolation snapshots while changing language',()=>{
+ class Conflict extends Error{readonly code='conflict';}let count=2;const error=localizedError(message('tasks.count',{count}),text=>new Conflict(text));count=9;
+ setLanguage('ru');assert.match(error.message,/2 задачи/);setLanguage('en');assert.equal(error.message,'2 tasks');assert(error instanceof Conflict);assert.equal(error.code,'conflict');setLanguage('ru');
+});
+test('plural session and day labels cover every requested boundary in all languages',()=>{
+ for(const language of LANGUAGES)for(const count of [0,1,2,5,11,21,22,25])for(const key of ['activity.sessionCount','activity.recordedDayCount','calendar.moreFavorites','tasks.jump.listBelow','tasks.jump.boardAbove'] as const){const label=translate(language,key,{count});assert(label.includes(String(count)));assert(!/[{}]/.test(label));}
+ const weeks=monthCardWeeks('2026-11-01'),outside=weeks.flatMap(w=>w.groups).find(g=>g.outside)!;const dates=JSON.stringify(weeks.map(w=>w.groups.map(g=>g.dates)));setLanguage('en');assert.match(outside.label,/oct/i);assert.equal(JSON.stringify(weeks.map(w=>w.groups.map(g=>g.dates))),dates);setLanguage('ru');assert.match(outside.label,/окт/i);
+});

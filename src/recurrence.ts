@@ -1,4 +1,6 @@
-import {t as i18nT} from './i18n';
+import {message as i18nMessage} from './i18n';
+import {localizedError as i18nError} from './i18n';
+
 import type { CalendarEvent, EventFields, EventOccurrence, LocalDate, Recurrence } from './model';
 import { addDays, assertLocalDate, isLocalDate, weekday } from './periods';
 import {projectEventTime} from './event-time';
@@ -8,7 +10,7 @@ const DAY = 86_400_000;
 const FIELD_KEYS = ['title', 'start', 'end', 'allDay', 'timezone', 'areaId','featured'] as const;
 const dayNumber = (date: string): number => Date.parse(`${date}T12:00:00Z`) / DAY;
 const wallTime = (stamp: string): number => Date.parse(stamp.length === 10 ? `${stamp}T00:00:00Z` : `${stamp}Z`);
-function invalid(message: string): never { throw new Error(i18nT("validation.record",{p0:message})); }
+function invalid(message: string): never { throw i18nError(i18nMessage("validation.record",{p0:message})); }
 function object(value: unknown): asserts value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || (Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null)) invalid('ожидался объект события');
 }

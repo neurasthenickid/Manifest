@@ -1,3 +1,6 @@
+import {message as i18nMessage} from './i18n';
+import {localizedError as i18nError} from './i18n';
+
 import type {Period,Task} from './model';
 import {addDays,dates} from './periods';
 import {dailyTasks,ownPlanTasks} from './task-planning';
@@ -6,7 +9,7 @@ import {completionDate} from './task-completion';
 
 /** Display projection only. One placement per ID; no changes to plans, due dates or history. */
 export function weeklyCalendarTasks(source:Task[],week:Period,asOf:string){
- if(week.type!=='week')throw new Error('Нужен недельный период.');
+ if(week.type!=='week')throw i18nError(i18nMessage("calendar.weekRequired"));
  const days=dates(week.start,week.end),byDay=new Map(days.map(date=>[date,[] as Task[]])),placed=new Map<string,{date:string;task:Task}>();
  const assigned=(t:Task)=>t.plannedDate??(t.planPeriod?.type==='day'?t.planPeriod.date:undefined);
  const daily=uniqueTasks(source).filter(t=>assigned(t)!==undefined);

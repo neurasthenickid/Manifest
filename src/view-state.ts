@@ -1,10 +1,13 @@
+import {message as i18nMessage} from './i18n';
+import {localizedError as i18nError} from './i18n';
+
 import type {StatisticsLevel} from './task-statistics';
 import type { Period } from './model';
 import { addDays, isLocalDate, period } from './periods';
 export class PlannerViewState {
  area='all';statisticsLevel:StatisticsLevel='day';statisticsPeriod?:string;statisticsLevels?:Period['type'][];private date?:string;private listeners=new Set<()=>void>();
  dateFor(p:Period,today:string):string{return this.date&&this.date>=p.start&&this.date<p.end?this.date:today>=p.start&&today<p.end?today:p.start;}
- setDate(date:string){if(!isLocalDate(date))throw new Error('Некорректная выбранная дата');this.date=date;}
+ setDate(date:string){if(!isLocalDate(date))throw i18nError(i18nMessage("calendar.invalidSelectedDate"));this.date=date;}
  setArea(area:string){if(this.area===area)return;this.area=area;for(const f of [...this.listeners])f();}
  setStatistics(level:StatisticsLevel,child?:string){this.statisticsLevel=level;this.statisticsLevels=undefined;this.statisticsPeriod=child;this.changed();}
  selectedStatistics(available:Period['type'][]){const chosen=this.statisticsLevels?this.statisticsLevels.filter(t=>available.includes(t)):this.statisticsLevel==='all'?[...available]:available.includes(this.statisticsLevel)?[this.statisticsLevel]:[available[0]];return chosen.length?chosen:[available[0]];}

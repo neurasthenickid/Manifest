@@ -6,7 +6,7 @@ import {liveText as uiLiveText,readText as uiReadText,setAttribute as uiSetAttr}
 import {t as i18nT} from '../i18n';
 import type {Period,PlannerRecord} from '../model';
 import {activityGroups,activityTotal,activityDay,ActivitySelections,type ActivityGroup,type ActivityKind} from '../activity-statistics';
-import {dates,period,weekday} from '../periods';
+import {dates,period,weekday,addDays} from '../periods';
 import {button,el} from './elements';
 import {preserveViewport} from './stability';
 const monthName=(date:string)=>new Date(date+'T12:00:00Z').toLocaleDateString(currentLocale(),{month:'long',year:'numeric',timeZone:'UTC'});
@@ -34,7 +34,7 @@ export function renderActivityStatistics(parent:HTMLElement,selected:Period,reco
   if(selected.type==='week')calendar(calendars,group,selected.start,selected.end,false);
   else if(selected.type==='year'){
    const tiles=el('div',calendars,undefined,'lp-activity-year');
-   for(let month=selected.start;month<selected.end;month=period('month',month).end){const p=period('month',month),total=activityTotal(group,p,asOf),b=button(tiles,'',()=>{selections.month(group,selected,p.start);renderCard(card,group);});b.dataset.statMonth=month;b.dataset.activityFocus='month-'+month;b.setAttribute('aria-pressed',String(state.month===month));el('strong',b,uiLiveText(()=>uiReadText(monthName(month))));el('span',b,uiLiveText(()=>uiReadText(group.kind==='workout'?`${total.sessions} занятий`:`${total.filledDays} дней с записью`)));el('small',b,uiLiveText(()=>uiReadText(total.total?i18nT("statistics.ratioPercent",{p0:total.done,p1:total.total,p2:percentText(total.percent!)}):month>asOf?i18nT("activity.futureMonth"):i18nT("common.noDataTitle"))));}
+   for(let month=selected.start;month<selected.end;month=period('month',month).end){const p=period('month',month),total=activityTotal(group,p,asOf),b=button(tiles,'',()=>{selections.month(group,selected,p.start);renderCard(card,group);});b.dataset.statMonth=month;b.dataset.activityFocus='month-'+month;b.setAttribute('aria-pressed',String(state.month===month));el('strong',b,uiLiveText(()=>uiReadText(monthName(month))));el('span',b,uiLiveText(()=>uiReadText(group.kind==='workout'?i18nT('activity.sessionCount',{count:total.sessions}):i18nT('activity.recordedDayCount',{count:total.filledDays}))));el('small',b,uiLiveText(()=>uiReadText(total.total?i18nT("statistics.ratioPercent",{p0:total.done,p1:total.total,p2:percentText(total.percent!)}):month>asOf?i18nT("activity.futureMonth"):i18nT("common.noDataTitle"))));}
    if(state.month){const p=period('month',state.month);calendar(calendars,group,p.start,p.end,true);}
   }else for(let month=selected.start;month<selected.end;month=period('month',month).end){const p=period('month',month);calendar(calendars,group,p.start,p.end,true);}
   const range=selections.range(group,selected),total=activityTotal(group,range,asOf),summary=el('div',card,undefined,'lp-activity-total');summary.setAttribute('aria-live','polite');
@@ -56,7 +56,7 @@ export function renderActivityStatistics(parent:HTMLElement,selected:Period,reco
  function calendar(parent:HTMLElement,group:ActivityGroup,start:string,end:string,monthHeading:boolean){
   const state=selections.get(group),box=el('section',parent,undefined,'lp-activity-month');uiSetAttr(box,'aria-label',uiLiveText(()=>uiReadText(monthHeading?monthName(start):i18nT("calendar.weekNamed",{p0:formatDate(start)}))));
   if(monthHeading)el('h5',box,uiLiveText(()=>uiReadText(monthName(start))));
-  const headers=el('div',box,undefined,'lp-activity-weekheads');for(const day of ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'])el('span',headers,uiLiveText(()=>uiReadText(day)));
+  const headers=el('div',box,undefined,'lp-activity-weekheads');for(let i=0;i<7;i++)el('span',headers,uiLiveText(()=>formatDate(addDays('2026-11-02',i),{weekday:'short'})));
   const grid=el('div',box,undefined,'lp-activity-days');for(let i=1;i<weekday(start);i++)el('span',grid,undefined,'lp-activity-blank');
   for(const date of dates(start,end)){if(date<selected.start||date>=selected.end){el('span',grid);continue;}const result=activityDay(group,date,asOf),b=button(grid,'',()=>{selections.day(group,selected,date);renderCard(parent.closest<HTMLElement>('.lp-activity-card')!,group);},'lp-activity-day is-'+result.state);b.dataset.statDate=date;b.dataset.activityFocus='day-'+date;uiSetAttr(b,'aria-label',uiLiveText(()=>uiReadText(`${formatDate(date)} · ${uiReadText(descriptions[result.state])}${result.total.total?' · '+result.total.done+' из '+result.total.total:''}`)));b.setAttribute('aria-pressed',String(state.day===date));if(date===asOf)b.setAttribute('aria-current','date');el('span',b,uiLiveText(()=>uiReadText(String(Number(date.slice(8))))));const mark=el('span',b,uiLiveText(()=>uiReadText(marks[result.state])),'lp-activity-mark');mark.setAttribute('aria-hidden','true');}
  }

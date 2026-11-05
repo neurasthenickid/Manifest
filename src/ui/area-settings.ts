@@ -1,3 +1,4 @@
+import {setText as uiSetText} from '../i18n';
 import {t as i18nT} from '../i18n';
 import {message as i18nMessage} from '../i18n';
 import {liveText as uiLiveText,readText as uiReadText,setAttribute as uiSetAttr} from '../i18n';
@@ -21,7 +22,7 @@ export function renderAreaSettings(host:HTMLElement,areas:readonly LifeArea[],up
   const editor=el('div',undefined,undefined,'lp-area-editor');editor.id='lp-area-editor-'+crypto.randomUUID();editor.hidden=!area.title.startsWith(i18nT("areas.new"));
   const edit=button(row,uiLiveText(()=>uiReadText(i18nMessage("common.edit"))),()=>{editor.hidden=!editor.hidden;edit.setAttribute('aria-expanded',String(!editor.hidden));if(!editor.hidden)editor.querySelector('input')?.focus({preventScroll:true});},'lp-area-edit');uiSetAttr(edit,'aria-label',uiLiveText(()=>uiReadText(i18nT("common.editNamed",{p0:area.title}))));edit.setAttribute('aria-controls',editor.id);edit.setAttribute('aria-expanded',String(!editor.hidden));row.append(editor);
   const name=field(editor,uiLiveText(()=>uiReadText(i18nT("areas.name"))),area.title),color=field(editor,uiLiveText(()=>uiReadText(i18nT("areas.color"))),area.color,'color'),icon=select(editor,uiLiveText(()=>uiReadText(i18nT("areas.icon"))),AREA_ICONS,area.icon);name.maxLength=120;
-  button(editor,uiLiveText(()=>uiReadText(i18nT("areas.save"))),()=>{if(!name.value.trim()||name.value.trim().length>120){error.textContent=i18nT("areas.nameLength");return;}update(list=>{const i=list.findIndex(a=>a.id===area.id);list[i]={...renameArea(list[i],name.value),color:color.value,icon:icon.value};});});
+  button(editor,uiLiveText(()=>uiReadText(i18nT("areas.save"))),()=>{if(!name.value.trim()||name.value.trim().length>120){uiSetText(error,uiLiveText(()=>i18nT("areas.nameLength")));return;}update(list=>{const i=list.findIndex(a=>a.id===area.id);list[i]={...renameArea(list[i],name.value),color:color.value,icon:icon.value};});});
   if(openArea)button(editor,uiLiveText(()=>uiReadText(i18nT("areas.openNote"))),()=>run(()=>openArea(area.id)),'lp-area-open-note');
  }
 }
