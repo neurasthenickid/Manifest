@@ -1,3 +1,5 @@
+import {LANGUAGES,translate} from '../i18n';
+export const freeNotesHeadings=new Set(LANGUAGES.map(language=>translate(language,'notes.free')));
 /** Reserved section locator that ignores fenced examples, including nested shorter fences. */
 function section(markdown:string):{heading:number;kind:'callout'|'heading';line:number;ch:number}|null{
  const lines=markdown.split(/\r?\n/);let fence='';
@@ -6,7 +8,7 @@ function section(markdown:string):{heading:number;kind:'callout'|'heading';line:
   if(marker){if(!fence)fence=marker[1];else if(fence[0]===marker[1][0]&&marker[1].length>=fence.length&&/^\s*(`{3,}|~{3,})\s*$/.test(lines[i]))fence='';continue;}
   if(fence)continue;
   if(/^\s*>\s*\[!lp-notes\][+-]?(?:\s|$)/i.test(lines[i])){const next=lines[i+1]?.match(/^(\s*>\s?)/);return{heading:i,kind:'callout',...(next?{line:i+1,ch:next[1].length}:{line:i,ch:lines[i].length})};}
-  if(/^#{1,6}\s+Свободные записи\s*$/.test(lines[i]))return{heading:i,kind:'heading',...(i+1<lines.length?{line:i+1,ch:0}:{line:i,ch:lines[i].length})};
+  if(freeNotesHeadings.has(/^#{1,6}\s+(.+?)\s*$/.exec(lines[i])?.[1]??''))return{heading:i,kind:'heading',...(i+1<lines.length?{line:i+1,ch:0}:{line:i,ch:lines[i].length})};
  }
  return null;
 }

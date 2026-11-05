@@ -1,8 +1,10 @@
+import {t as i18nT,message as i18nMessage} from './i18n';
 import {object} from './json';
 import {AREAS,type LifeArea} from './model';
-export const AREA_ICONS=[{id:'heart',title:'Сердце'},{id:'house',title:'Дом'},{id:'briefcase-business',title:'Работа'},{id:'book-open',title:'Книга'},{id:'user-round',title:'Человек'},{id:'star',title:'Звезда'},{id:'leaf',title:'Лист'},{id:'sun',title:'Солнце'},{id:'globe',title:'Мир'},{id:'music',title:'Музыка'},{id:'bike',title:'Спорт'},{id:'wallet',title:'Финансы'},{id:'coffee',title:'Отдых'},{id:'palette',title:'Творчество'},{id:'circle',title:'Круг'}] as const;
+import {translate,type Language} from './i18n';
+export const AREA_ICONS=[{id:'heart',title:i18nMessage("icons.heart")},{id:'house',title:i18nMessage("icons.house")},{id:'briefcase-business',title:i18nMessage("areas.work")},{id:'book-open',title:i18nMessage("icons.book")},{id:'user-round',title:i18nMessage("icons.person")},{id:'star',title:i18nMessage("icons.star")},{id:'leaf',title:i18nMessage("icons.leaf")},{id:'sun',title:i18nMessage("icons.sun")},{id:'globe',title:i18nMessage("icons.world")},{id:'music',title:i18nMessage("icons.music")},{id:'bike',title:i18nMessage("icons.sport")},{id:'wallet',title:i18nMessage("icons.finance")},{id:'coffee',title:i18nMessage("icons.rest")},{id:'palette',title:i18nMessage("icons.creativity")},{id:'circle',title:i18nMessage("icons.circle")}] as const;
 export const validAreaId=(value:unknown):value is string=>typeof value==='string'&&value!=='all'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,239}$/.test(value);
-export const defaultAreas=():LifeArea[]=>AREAS.map(a=>({...a,enabled:true,titleHistory:[]}));
+export const defaultAreas=(language:Language='ru'):LifeArea[]=>AREAS.map(a=>({...a,title:translate(language,`areas.${a.id}`),enabled:true,titleHistory:[]}));
 /** The list lives in vault-local plugin settings. An empty array is intentional. */
 export function normalizeAreas(value:unknown):LifeArea[]{
  if(!Array.isArray(value))return defaultAreas();
@@ -12,10 +14,10 @@ export function normalizeAreas(value:unknown):LifeArea[]{
  }return result;
 }
 export const enabledAreas=(areas:readonly LifeArea[])=>areas.filter(a=>a.enabled);
-export function areaById(areas:readonly LifeArea[],id:string):LifeArea{return areas.find(a=>a.id===id)??{id,title:id===''?'Без сферы':AREAS.find(a=>a.id===id)?.title??id,color:id===''?'#8a929d':'#8873bf',icon:'circle',enabled:false,titleHistory:[]};}
+export function areaById(areas:readonly LifeArea[],id:string):LifeArea{return areas.find(a=>a.id===id)??{id,title:id===''?i18nT("areas.none"):AREAS.find(a=>a.id===id)?.title??id,color:id===''?'#8a929d':'#8873bf',icon:'circle',enabled:false,titleHistory:[]};}
 /** Include a disabled/unknown selection only when editing that existing record. */
-export function areaOptions(areas:readonly LifeArea[],existing?:string){const options=enabledAreas(areas).map(a=>({...a}));if(existing&&!options.some(a=>a.id===existing)){const a=areaById(areas,existing);options.push({...a,title:a.title+' · выключена'});}return options;}
-export function assertAreaSelection(areas:readonly LifeArea[],chosen:string,existing?:string){if(chosen&&chosen===existing)return;if(!areas.some(a=>a.id===chosen&&a.enabled))throw new Error('Выберите включённую сферу. Выключенную сферу можно сохранить у существующей записи.');}
-export function renameArea(area:LifeArea,title:string):LifeArea{const value=title.trim();if(!value||value.length>120)throw new Error('Название сферы: от1до120символов.');return value===area.title?area:{...area,title:value,titleHistory:[...(area.titleHistory??[]),{title:area.title,at:new Date().toISOString()}]};}
+export function areaOptions(areas:readonly LifeArea[],existing?:string){const options=enabledAreas(areas).map(a=>({...a}));if(existing&&!options.some(a=>a.id===existing)){const a=areaById(areas,existing);options.push({...a,title:i18nT('areas.disabledTitle',{title:a.title})});}return options;}
+export function assertAreaSelection(areas:readonly LifeArea[],chosen:string,existing?:string){if(chosen&&chosen===existing)return;if(!areas.some(a=>a.id===chosen&&a.enabled))throw new Error(i18nT("areas.selectEnabled"));}
+export function renameArea(area:LifeArea,title:string):LifeArea{const value=title.trim();if(!value||value.length>120)throw new Error(i18nT("areas.titleLength"));return value===area.title?area:{...area,title:value,titleHistory:[...(area.titleHistory??[]),{title:area.title,at:new Date().toISOString()}]};}
 export const areaNoteFile=(area:LifeArea)=>(AREAS.find(a=>a.id===area.id)?.title??area.id)+'.md';
 export const areaStatisticsView=(count:number)=>count>=3&&count<=8?'wheel':'bars';

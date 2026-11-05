@@ -16,7 +16,7 @@ export interface FileIO {
   /** Host-level compare-and-swap; must throw without writing if source differs. */
   replace?(path: string, expectedText: string, newText: string): Promise<void>;
 }
-export interface StorageIssue { path: string; id?: string; message: string }
+export interface StorageIssue { path: string; id?: string; recovery?:boolean; message: string }
 
 function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T; }
 function message(error: unknown): string { return error instanceof Error ? error.message : String(error); }
@@ -86,7 +86,7 @@ export class RecordStore implements PlannerStore {
         if(cached?.kind==='event'&&!known.some(r=>canonicalJSON(r.record)===canonicalJSON(cached))){await rememberEvent(this.io,this.root,cached);known=[...known,{record:cached,parents:[]}];eventHistory.set(await eventKey(cached),{record:cached,parents:[]});}
         const conflicting=[...eventHistory].filter(([knownKey,r])=>r.record.id===id&&!eventDescends(eventHistory,key,knownKey)).map(([,r])=>r);
         if(conflicting.length){if(!this.problems.some(p=>p.id===id)||this.sources.get(id)!==sources.get(id)){for(const r of new Map([record,...conflicting.map(r=>r.record)].map(r=>[canonicalJSON(r),r])).values())await this.preserve(id,JSON.stringify(r),'backups',r.version);}
-          const representative=known.reduce((best,r)=>r.record.version>best.version?r.record:best,cached?.kind==='event'?cached:record);records.set(id,clone(representative));problems.push({path:this.path(id),id,message:'Конфликт облачных копий события: причинная версия не подтверждена. Все копии сохранены; требуется явное восстановление.'});}
+          const representative=known.reduce((best,r)=>r.record.version>best.version?r.record:best,cached?.kind==='event'?cached:record);records.set(id,clone(representative));problems.push({path:this.path(id),id,recovery:true,message:'Конфликт облачных копий события: причинная версия не подтверждена. Все копии сохранены; требуется явное восстановление.'});}
       }
       for(const [id,record] of records){if(record.kind!=='task')continue;
         const known=[...(revisions.get(id)??[])];const cached=this.records.get(id);if(cached?.kind==='task')known.push({record:cached,recovered:false});
@@ -97,7 +97,7 @@ export class RecordStore implements PlannerStore {
           if(cached?.kind==='task'&&!(revisions.get(id)??[]).some(v=>sameTask(v.record,cached)))await rememberTask(this.io,this.root,cached);
           if(!this.problems.some(p=>p.id===id)||this.sources.get(id)!==sources.get(id)){const copies=new Map([record,...incompatible.map(v=>v.record)].map(t=>[canonicalJSON(t),t]));for(const task of copies.values())await this.preserve(id,JSON.stringify(task),'backups',task.version);}
           const newest=known.reduce((best,v)=>v.record.version>best.version?v.record:best,cached?.kind==='task'?cached:record);records.set(id,clone(newest));
-          problems.push({path:this.path(id),id,message:'Конфликт облачных копий задачи: старая или разветвлённая история. Оба снимка сохранены; требуется явное восстановление. Обмен и запись заблокированы.'});
+          problems.push({path:this.path(id),id,recovery:true,message:'Конфликт облачных копий задачи: старая или разветвлённая история. Оба снимка сохранены; требуется явное восстановление. Обмен и запись заблокированы.'});
         }
       }
       const tasks=[...records.values()].filter((r):r is Task=>r.kind==='task');for(const task of tasks)try{validateTaskLinks(task,tasks);}catch(error){problems.push({path:this.path(task.id),id:task.id,message:message(error)});}

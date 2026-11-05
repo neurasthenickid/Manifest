@@ -1,3 +1,4 @@
+import {t as i18nT} from '../i18n';
 import type {CalendarEvent,PlannerStore} from '../model';
 import type {FileIO} from '../storage';
 import {CaldavClient,DavConflict, trustedDavUrl, trustedTaskUrl,type DavResource} from './caldav';
@@ -5,7 +6,7 @@ import {eventFingerprint,readEvent,writeEvent,UnsupportedCalendarEvent} from './
 export interface SyncConfig {username:string;calendarUrl:string;areaId:string;mode:'read'|'both';canImport?:()=>boolean;canWrite?:()=>boolean;server?:string;allowUnassigned?:boolean;assertCurrent?:()=>Promise<void>}
 class CalendarWriteDenied extends Error {constructor(){super('Настройки обмена изменились или включён режим «только получать». Отправка остановлена; локальные правки и очередь сохранены.');}}
 export interface SyncLink {id:string;uid:string;url:string;etag:string;raw:string;base:string;version:number;gone?:boolean}
-export interface SyncIssue {id?:string;title:string;message:string;conflict?:boolean}
+export interface SyncIssue {id?:string;title:string;message:string;recovery?:boolean;conflict?:boolean}
 export interface SyncResult {received:number;sent:number;removed:number;issues:SyncIssue[];at:string}
 interface State {schemaVersion:1;key:string;links:SyncLink[];lastSuccess?:string}
 export async function syncHash(value:string){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(b=>b.toString(16).padStart(2,'0')).join('');}
@@ -44,7 +45,7 @@ export class CalendarSync {
   for(const r of resources){try{const p=readEvent(r.data,this.config.allowUnassigned?'':this.config.areaId||'self');if(byUid.has(p.uid))throw new Error('Повтор UID на сервере.');byUid.set(p.uid,r);}catch(e){if(!(e instanceof UnsupportedCalendarEvent))throw e;skippedUrls.add(r.url);result.issues.push({title:'Внешнее событие',message:e.message});}}
   for(const [uid,r] of byUid){if(this.state!.links.some(l=>l.uid===uid))continue;if(!this.config.areaId&&!this.config.allowUnassigned||this.config.canImport&&!this.config.canImport()){result.issues.push({title:'Новые события',message:this.importMessage()});continue;}const owned=uid.endsWith('@life-planner')?this.store.get(uid.slice(0,-'@life-planner'.length)):undefined;const local=owned?.kind==='event'?owned:undefined;const id=local?.id??'caldav-'+await syncHash(this.state!.key+':'+uid);const l:SyncLink={id,uid,url:r.url,etag:'',raw:'',base:'',version:local?.version??0};this.state!.links.push(l);await this.persist();if(this.config.canImport&&!this.config.canImport())continue;if(!local){await this.accept(l,r,0);result.received++;}}
   for(const l of this.state!.links){let local=this.local(l);try{
-   const localIssue=(this.store as PlannerStore&{issues?:{id?:string;message:string}[]}).issues?.find(i=>i.id===l.id);if(localIssue){result.issues.push({id:l.id,title:local?.title??'Событие',message:localIssue.message,conflict:true});continue;}
+   const localIssue=(this.store as PlannerStore&{issues?:{id?:string;message:string;recovery?:boolean}[]}).issues?.find(i=>i.id===l.id);if(localIssue){result.issues.push({id:l.id,title:local?.title??i18nT("calendar.event"),message:localIssue.message,recovery:localIssue.recovery,conflict:true});continue;}
    // A resource seen but skipped in REPORT is present, never a deletion.
    if(skippedUrls.has(l.url))continue;
    // GET missing linked resources; absence from a REPORT is never a deletion.
@@ -66,7 +67,7 @@ export class CalendarSync {
     const dirty=eventFingerprint(local)!==l.base;if(dirty&&!local.deleted)throw new DavConflict();
     const deleted=local.deleted?local:await this.store.save({...local,deleted:true},local.version);l.base=eventFingerprint(deleted);l.version=deleted.version;l.gone=true;await this.persist();result.removed++;
    }
-  }catch(e){if(e instanceof DavConflict||e instanceof UnsupportedCalendarEvent||e instanceof CalendarWriteDenied){result.issues.push({id:l.id,title:local?.title??'Событие',message:e.message,conflict:e instanceof DavConflict});}else throw e;}}
+  }catch(e){if(e instanceof DavConflict||e instanceof UnsupportedCalendarEvent||e instanceof CalendarWriteDenied){result.issues.push({id:l.id,title:local?.title??i18nT("calendar.event"),message:e.message,conflict:e instanceof DavConflict});}else throw e;}}
   this.state!.lastSuccess=result.at;await this.persist();return result;
  });}
  async publish(id:string){return this.guarded(async()=>{if(this.config.mode!=='both')throw new Error('Для отправки включите двусторонний обмен.');const local=this.store.get(id);if(!local||local.kind!=='event'||local.deleted)throw new Error('Выберите существующее событие.');if(this.state!.links.some(l=>l.id===id))throw new Error('Событие уже связано: используйте синхронизацию.');const uid=local.id+'@life-planner',url=this.config.calendarUrl.replace(/\/?$/,'/')+encodeURIComponent(uid)+'.ics';const raw=writeEvent(local,uid);const l:SyncLink={id,uid,url,etag:'',raw:'',base:'',version:local.version};this.state!.links.push(l);await this.persist();const existing=await this.client.get(url);if(existing){await this.acknowledge(l,existing,local);return;}const remote=await this.put(url,raw,undefined,local);await this.acknowledge(l,remote,local);});}

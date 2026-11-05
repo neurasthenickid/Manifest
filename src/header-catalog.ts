@@ -1,9 +1,10 @@
+import {message as i18nMessage} from './i18n';
 /** Generated only from approved, hash-verified semantic slots. */
 export const HEADER_SCENES=[
  {
   "id": "scene-petersburg",
   "sceneId": "petersburg",
-  "title": "Санкт-Петербург — основной вид",
+  "title": i18nMessage("scenes.petersburg"),
   "accent": "#d7ac82",
   "file": "collection/petersburg-spring-morning.webp",
   "variants": [
@@ -92,7 +93,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-moscow",
   "sceneId": "moscow",
-  "title": "Москва — основной вид",
+  "title": i18nMessage("scenes.moscow"),
   "accent": "#d7ac82",
   "file": "collection/moscow-spring-morning.webp",
   "variants": [
@@ -181,7 +182,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-novgorod",
   "sceneId": "novgorod",
-  "title": "Великий Новгород — Кремль",
+  "title": i18nMessage("scenes.novgorod"),
   "accent": "#d7ac82",
   "file": "collection/novgorod-spring-morning.webp",
   "variants": [
@@ -270,7 +271,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-yaroslavl",
   "sceneId": "yaroslavl",
-  "title": "Ярославль",
+  "title": i18nMessage("places.yaroslavl"),
   "accent": "#d7ac82",
   "file": "collection/yaroslavl-spring-morning.webp",
   "variants": [
@@ -359,7 +360,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-nizhny",
   "sceneId": "nizhny",
-  "title": "Нижний Новгород",
+  "title": i18nMessage("places.nizhny"),
   "accent": "#d7ac82",
   "file": "collection/nizhny-spring-morning.webp",
   "variants": [
@@ -448,7 +449,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-khabarovsk",
   "sceneId": "khabarovsk",
-  "title": "Хабаровск",
+  "title": i18nMessage("places.khabarovsk"),
   "accent": "#d7ac82",
   "file": "collection/khabarovsk-spring-morning.webp",
   "variants": [
@@ -537,7 +538,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-kazan",
   "sceneId": "kazan",
-  "title": "Казань",
+  "title": i18nMessage("places.kazan"),
   "accent": "#d7ac82",
   "file": "collection/kazan-spring-morning.webp",
   "variants": [
@@ -626,7 +627,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-ufa",
   "sceneId": "ufa",
-  "title": "Уфа",
+  "title": i18nMessage("places.ufa"),
   "accent": "#d7ac82",
   "file": "collection/ufa-spring-morning.webp",
   "variants": [
@@ -715,7 +716,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-vladivostok",
   "sceneId": "vladivostok",
-  "title": "Владивосток",
+  "title": i18nMessage("places.vladivostok"),
   "accent": "#d7ac82",
   "file": "collection/vladivostok-spring-morning.webp",
   "variants": [
@@ -804,7 +805,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-kaliningrad",
   "sceneId": "kaliningrad",
-  "title": "Калининград",
+  "title": i18nMessage("places.kaliningrad"),
   "accent": "#d7ac82",
   "file": "collection/kaliningrad-spring-morning.webp",
   "variants": [
@@ -893,7 +894,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-taiga",
   "sceneId": "taiga",
-  "title": "Сибирская тайга",
+  "title": i18nMessage("places.taiga"),
   "accent": "#d7ac82",
   "file": "collection/taiga-spring-morning.webp",
   "variants": [
@@ -982,7 +983,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-altai",
   "sceneId": "altai",
-  "title": "Алтай — лиса и парящий орёл",
+  "title": i18nMessage("scenes.altai"),
   "accent": "#d7ac82",
   "file": "collection/altai-spring-morning.webp",
   "variants": [
@@ -1071,7 +1072,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-baikal",
   "sceneId": "baikal",
-  "title": "Байкал",
+  "title": i18nMessage("places.baikal"),
   "accent": "#d7ac82",
   "file": "collection/baikal-spring-morning.webp",
   "variants": [
@@ -1160,7 +1161,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-arctic",
   "sceneId": "arctic",
-  "title": "Северный полюс",
+  "title": i18nMessage("places.northPole"),
   "accent": "#d7ac82",
   "file": "collection/arctic-seasonless-morning.webp",
   "variants": [
@@ -1189,7 +1190,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-antarctic",
   "sceneId": "antarctic",
-  "title": "Южный полюс",
+  "title": i18nMessage("places.southPole"),
   "accent": "#d7ac82",
   "file": "collection/antarctic-seasonless-morning.webp",
   "variants": [
@@ -1247,7 +1248,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-pskov-krom",
   "sceneId": "pskov-krom",
-  "title": "Псков — Кром",
+  "title": i18nMessage("scenes.pskov"),
   "accent": "#d7ac82",
   "file": "collection/pskov-krom-spring-morning.webp",
   "variants": [
@@ -1336,7 +1337,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-petersburg-lakhta-flags",
   "sceneId": "petersburg-lakhta-flags",
-  "title": "Санкт-Петербург — Лахта-центр и флаги",
+  "title": i18nMessage("scenes.lakhta"),
   "accent": "#d7ac82",
   "file": "collection/petersburg-lakhta-flags-spring-morning.webp",
   "variants": [
@@ -1425,7 +1426,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-petersburg-fortress",
   "sceneId": "petersburg-fortress",
-  "title": "Санкт-Петербург — Петропавловская крепость",
+  "title": i18nMessage("scenes.fortress"),
   "accent": "#d7ac82",
   "file": "collection/petersburg-fortress-spring-morning.webp",
   "variants": [
@@ -1514,7 +1515,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-petersburg-hermitage",
   "sceneId": "petersburg-hermitage",
-  "title": "Санкт-Петербург — Зимний дворец / Эрмитаж",
+  "title": i18nMessage("scenes.hermitage"),
   "accent": "#d7ac82",
   "file": "collection/petersburg-hermitage-spring-morning.webp",
   "variants": [
@@ -1603,7 +1604,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-petersburg-kazan",
   "sceneId": "petersburg-kazan",
-  "title": "Санкт-Петербург — Казанский собор",
+  "title": i18nMessage("scenes.kazanCathedral"),
   "accent": "#d7ac82",
   "file": "collection/petersburg-kazan-spring-morning.webp",
   "variants": [
@@ -1692,7 +1693,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-msal",
   "sceneId": "msal",
-  "title": "Москва — МГЮА",
+  "title": i18nMessage("scenes.msal"),
   "accent": "#d7ac82",
   "file": "collection/msal-spring-morning.webp",
   "variants": [
@@ -1781,7 +1782,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-novgorod-millennium",
   "sceneId": "novgorod-millennium",
-  "title": "Великий Новгород — Тысячелетие России",
+  "title": i18nMessage("scenes.millennium"),
   "accent": "#d7ac82",
   "file": "collection/novgorod-millennium-spring-morning.webp",
   "variants": [
@@ -1870,7 +1871,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-novgorod-nevsky",
   "sceneId": "novgorod-nevsky",
-  "title": "Великий Новгород — Александр Невский и церковь Бориса и Глеба",
+  "title": i18nMessage("scenes.nevsky"),
   "accent": "#d7ac82",
   "file": "collection/novgorod-nevsky-spring-morning.webp",
   "variants": [
@@ -1959,7 +1960,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-novgorod-volkhov",
   "sceneId": "novgorod-volkhov",
-  "title": "Великий Новгород — дополнительный вид с Волхова",
+  "title": i18nMessage("scenes.volkhov"),
   "accent": "#d7ac82",
   "file": "collection/novgorod-volkhov-spring-morning.webp",
   "variants": [
@@ -2048,7 +2049,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-rgup",
   "sceneId": "rgup",
-  "title": "Санкт-Петербург — Северо-Западный филиал РГУП",
+  "title": i18nMessage("scenes.rsuj"),
   "accent": "#d7ac82",
   "file": "collection/rgup-spring-morning.webp",
   "variants": [
@@ -2137,7 +2138,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-novgorod-victory-kremlin",
   "sceneId": "novgorod-victory-kremlin",
-  "title": "Великий Новгород — Монумент Победы и Кремль",
+  "title": i18nMessage("scenes.victory"),
   "accent": "#d7ac82",
   "file": "collection/novgorod-victory-kremlin-spring-morning.webp",
   "variants": [
@@ -2226,7 +2227,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-novgorod-square",
   "sceneId": "novgorod-square",
-  "title": "Великий Новгород — Софийская площадь",
+  "title": i18nMessage("scenes.sofiaSquare"),
   "accent": "#d7ac82",
   "file": "collection/novgorod-square-spring-morning.webp",
   "variants": [
@@ -2315,7 +2316,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-chelyuskin",
   "sceneId": "chelyuskin",
-  "title": "Мыс Челюскин — полярная станция",
+  "title": i18nMessage("scenes.chelyuskin"),
   "accent": "#d7ac82",
   "file": "collection/chelyuskin-spring-morning.webp",
   "variants": [
@@ -2404,7 +2405,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-dikson",
   "sceneId": "dikson",
-  "title": "Диксон",
+  "title": i18nMessage("places.dikson"),
   "accent": "#d7ac82",
   "file": "collection/dikson-spring-morning.webp",
   "variants": [
@@ -2493,7 +2494,7 @@ export const HEADER_SCENES=[
  {
   "id": "scene-tiksi",
   "sceneId": "tiksi",
-  "title": "Тикси",
+  "title": i18nMessage("places.tiksi"),
   "accent": "#d7ac82",
   "file": "collection/tiksi-spring-morning.webp",
   "variants": [

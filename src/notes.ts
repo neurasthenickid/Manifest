@@ -1,3 +1,4 @@
+import {currentLanguage,translate,LANGUAGES,type Language} from './i18n';
 import {defaultAreas,enabledAreas,areaNoteFile} from './areas';
 import { type LocalDate, type Period, type PeriodType } from './model';
 import { isLocalDate, period, periodFromKey, formatDate } from './periods';
@@ -86,8 +87,8 @@ function legacyTemplate(type: PeriodType, layout?:WidgetModule[]): string {
 ${type==='day'?'## Свободные записи\n\n':`{{related_links}}\n\n${prompt[type]}## Свободные записи\n\n`}`;
 }
 
-export function defaultTemplate(type:PeriodType,layout?:WidgetModule[]):string {
-  return `---\nlife-planner-type: ${type}\nlife-planner-date: {{date}}\nlife-planner-template-version: 7\n---\n\n${managedWidgets(type,layout)}\n\n## Свободные записи\n\n`;
+export function defaultTemplate(type:PeriodType,layout?:WidgetModule[],language:Language=currentLanguage()):string {
+  return `---\nlife-planner-type: ${type}\nlife-planner-date: {{date}}\nlife-planner-template-version: 7\n---\n\n${managedWidgets(type,layout)}\n\n## ${translate(language,'notes.free')}\n\n`;
 }
 
 /** Only exact empty stock headings outside fenced code; every other byte survives. */
@@ -106,7 +107,7 @@ export class NotesService {
   private queue: Promise<unknown> = Promise.resolve();
   constructor(private readonly io: FileIO, readonly root = 'Planner',private settings?:()=>PlannerSettings) {}
   private areas(){return enabledAreas(this.settings?.().areas??defaultAreas());}
-  async areaNote(id:string){const area=(this.settings?.().areas??defaultAreas()).find(a=>a.id===id);if(!area)throw new Error('Сфера не найдена.');const path=`${this.root}/Areas/${areaNoteFile(area)}`;return this.serial(async()=>{await this.createIfAbsent(path,`---\nlife-planner-area-id: ${area.id}\n---\n\n# ${area.title}\n\n## Долгосрочные планы\n\n- \n`);return path;});}
+  async areaNote(id:string){const area=(this.settings?.().areas??defaultAreas()).find(a=>a.id===id);if(!area)throw new Error('Сфера не найдена.');const path=`${this.root}/Areas/${areaNoteFile(area)}`;return this.serial(async()=>{await this.createIfAbsent(path,`---\nlife-planner-area-id: ${area.id}\n---\n\n# ${area.title}\n\n## ${translate(currentLanguage(),'notes.longTerm')}\n\n- \n`);return path;});}
   private folder(type:PeriodType){return this.settings?.().folders[type]??FOLDERS[type];}
   isTemplate(path:string){return path.startsWith(this.root+'/Templates/');}
   private serial<T>(work: () => Promise<T>): Promise<T> {
@@ -124,8 +125,8 @@ export class NotesService {
     return true;
   }
   private async foundation(): Promise<void> {
-    await this.createIfAbsent(`${this.root}/Manifest.md`, '# Манифест\n\n## Мои принципы\n\n- \n\n## Мои чек-листы\n\n- [ ] \n\n## Долгосрочные планы\n\n' + this.areas().map(area => `- [[${this.root}/Areas/${areaNoteFile(area).replace(/\.md$/,'')}|${area.title}]]`).join('\n') + '\n');
-    for (const area of this.areas()) await this.createIfAbsent(`${this.root}/Areas/${areaNoteFile(area)}`, `---\nlife-planner-area-id: ${area.id}\n---\n\n# ${area.title}\n\n## Желаемый образ\n\n\n## Долгосрочные планы\n\n- \n\n## Ближайшие шаги\n\n- \n\n[[${this.root}/Manifest|Манифест]]\n`);
+    await this.createIfAbsent(`${this.root}/Manifest.md`, `# ${translate(currentLanguage(),'notes.manifest')}\n\n## ${translate(currentLanguage(),'notes.principles')}\n\n- \n\n## ${translate(currentLanguage(),'notes.checklists')}\n\n- [ ] \n\n## ${translate(currentLanguage(),'notes.longTerm')}\n\n` + this.areas().map(area => `- [[${this.root}/Areas/${areaNoteFile(area).replace(/\.md$/,'')}|${area.title}]]`).join('\n') + '\n');
+    for (const area of this.areas()) await this.createIfAbsent(`${this.root}/Areas/${areaNoteFile(area)}`, `---\nlife-planner-area-id: ${area.id}\n---\n\n# ${area.title}\n\n## ${translate(currentLanguage(),'notes.vision')}\n\n\n## ${translate(currentLanguage(),'notes.longTerm')}\n\n- \n\n## ${translate(currentLanguage(),'notes.nextSteps')}\n\n- \n\n[[${this.root}/Manifest|${translate(currentLanguage(),'notes.manifest')}]]\n`);
     for (const type of PERIOD_TYPES) await this.createIfAbsent(`${this.root}/Templates/${FOLDERS[type]}.md`, defaultTemplate(type,this.settings?.().layouts[type]));
     await this.createIfAbsent(`${this.root}/Templates/Obsidian Daily Notes.md`,dailyNotesTemplate());
   }
@@ -203,8 +204,12 @@ export class NotesService {
       for (const alias of new Set(aliases)) {
         if (await this.io.read(alias) !== null) throw new Error(`Путь занят заметкой другого или некорректного периода: ${alias}`);
       }
-      const template = await this.io.read(`${this.root}/Templates/${FOLDERS[type]}.md`);
+      let template = await this.io.read(`${this.root}/Templates/${FOLDERS[type]}.md`);
       if (template === null) throw new Error('Шаблон периода не найден.');
+      // Render only byte-exact stock template content in the active language; never rewrite its source.
+      const layout=this.settings?.().layouts[type];
+      if(LANGUAGES.some(language=>replaceManagedWidgets(template!,type,layout)===defaultTemplate(type,layout,language)))template=defaultTemplate(type,layout);
+
       const values: Record<string, string> = { date: target.start, start: target.start, end: target.end, type, key: target.key, label: target.label, title: TITLES[type], date_display: formatDate(target.start), related_links:this.relatedLinks(type,target.start) };
       let content = template.replace(/\{\{(date|start|end|type|key|label|title|date_display|related_links)\}\}/g, (_, name: string) => values[name]);
       if(this.settings)content=replaceManagedWidgets(content,type,this.settings().layouts[type]);

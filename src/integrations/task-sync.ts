@@ -1,3 +1,5 @@
+import {t as i18nT} from '../i18n';
+
 import type {Task,PlannerStore,LifeArea,PlannerRecord} from '../model';
 import type {FileIO} from '../storage';
 import {changeTask,localTimestamp,validateRecord} from '../domain';
@@ -8,11 +10,11 @@ import {DavConflict,trustedTaskUrl,type DavResource} from './caldav';
 import {readTodo,writeTodo,todoFields,UnsupportedTodo,type RemoteTodo} from './vtodo';
 export interface TaskSyncClient {list(url:string):Promise<DavResource[]>;get(url:string):Promise<DavResource|null>;put(url:string,data:string,etag?:string):Promise<DavResource>}
 export interface TaskSyncConfig {server:string;username:string;listUrl:string;active:()=>boolean;areas:()=>LifeArea[];assertConnectionCurrent?:()=>Promise<void>}
-export interface TaskSyncIssue {id?:string;title:string;message:string;conflict?:boolean;gone?:boolean}
+export interface TaskSyncIssue {id?:string;title:string;message:string;recovery?:boolean;recreate?:boolean;conflict?:boolean;gone?:boolean}
 export interface TaskSyncResult {created:number;updated:number;received:number;conflicts:number;skipped:number;issues:TaskSyncIssue[];at:string}
 export interface TaskJournal {schemaVersion:1;id:string;kind:'intent'|'ack'|'gone'|'conflict';parents:string[];task:Task;url:string;uid:string;etag:string;completion:string;fields:string;remote?:DavResource}
 type SyncStore=PlannerStore&{reload?:()=>Promise<void>;assertCurrent?:(record:PlannerRecord)=>Promise<void>;issues?:{id?:string;message:string}[]};
-export class TaskConflict extends Error {}
+export class TaskConflict extends Error {constructor(message:string,readonly action?:'recover'|'recreate'){super(message);}}
 export function taskStatusToken(task:Task){const entry=task.history.filter((h,i)=>i===0||h.status!==task.history[i-1].status||h.completedAt!==task.history[i-1].completedAt).at(-1)!;return canonicalJSON([entry.status,entry.completedAt??null,entry.completedDate??null,entry.externalStatus?.receipt??entry.at]);}
 export function taskUID(id:string){return id+'@life-planner.todo';}
 export function taskURL(list:string,id:string){return list.replace(/\/?$/,'/')+encodeURIComponent(taskUID(id))+'.ics';}
@@ -71,12 +73,12 @@ export class TaskSync {
  private async process(task:Task,remote:DavResource|null,result:TaskSyncResult,choice?:'remote'|'local'|'recreate'){
   this.assertActive();const baseHeads=this.bases(task.id);let base=baseHeads[0];
   if(!choice&&baseHeads.some(b=>b.kind!==base?.kind||b.completion!==base?.completion||b.fields!==base?.fields||taskStatusToken(b.task)!==taskStatusToken(base.task)))throw new TaskConflict('Устройства согласовали разные версии. Выберите статус; снимки обеих ветвей сохранены.');
-  if(!choice&&base&&!sameTask(task,base.task)&&!extendsTask(task,base.task))throw new TaskConflict('Локальная облачная копия отстаёт или расходится с квитанцией. Обновите файлы, не отправляя старый статус.');
+  if(!choice&&base&&!sameTask(task,base.task)&&!extendsTask(task,base.task))throw new TaskConflict('Локальная облачная копия отстаёт или расходится с квитанцией. Обновите файлы, не отправляя старый статус.','recover');
   if(task.archived){result.skipped++;result.issues.push({id:task.id,title:task.title,message:'Архивная задача: обмен приостановлен, внешняя запись и история сохранены.'});return;}
   if(!remote){
    if(base){if(choice==='recreate'){await this.send(task,null,result);return;}if(base.kind!=='gone')await this.append('gone',task);result.skipped++;result.issues.push({id:task.id,title:task.title,message:'Задача удалена снаружи. Локальные данные сохранены; автоматического восстановления нет.',gone:true});return;}
    if(task.status==='done'&&!this.entries.has(task.id))return;
-   const uncertain=(this.entries.get(task.id)??[]).some(e=>e.kind==='intent');if(uncertain){throw new TaskConflict('Результат прежней отправки неизвестен, ресурс не найден. Проверьте сервер; создание заново — только явно.');}
+   const uncertain=(this.entries.get(task.id)??[]).some(e=>e.kind==='intent');if(uncertain){throw new TaskConflict('Результат прежней отправки неизвестен, ресурс не найден. Проверьте сервер; создание заново — только явно.','recreate');}
    await this.send(task,null,result);return;
   }
   const parsed=readTodo(remote.data);if(parsed.uid!==taskUID(task.id))throw new TaskConflict('UID ресурса не совпадает с задачей.');
@@ -106,11 +108,11 @@ export class TaskSync {
   for(const remote of resources){try{const p=readTodo(remote.data);if(byUid.has(p.uid))throw new TaskConflict('Сервер вернул две записи с одним UID. Обмен остановлен.');byUid.set(p.uid,remote);}catch(e){if(!(e instanceof UnsupportedTodo))throw e;result.skipped++;result.issues.push({title:'Внешняя задача',message:e.message});}}
   const all=this.store.all('task'),knownUIDs=new Set(all.map(t=>taskUID(t.id)));for(const uid of byUid.keys())if(!knownUIDs.has(uid)){result.skipped++;result.issues.push({title:'Внешняя задача',message:'Созданная снаружи задача не импортируется в Obsidian.'});}
   for(const id of new Set([...all.filter(t=>!t.archived&&t.status!=='done'||this.entries.has(t.id)||byUid.has(taskUID(t.id))).map(t=>t.id),...this.entries.keys()])){
-   this.assertActive();let task=this.local(id);if(!task){result.skipped++;result.issues.push({id,title:'Задача',message:'Локальная запись отсутствует. Внешняя запись не удаляется.'});continue;}
-   try{if(this.store.issues?.some(i=>i.id===id))throw new TaskConflict('Облачные копии задачи конфликтуют. Сначала восстановите нужную копию в данных.');await rememberTask(this.io,'Planner/Data',task);
+   this.assertActive();let task=this.local(id);if(!task){result.skipped++;result.issues.push({id,title:i18nT("tasks.task"),message:'Локальная запись отсутствует. Внешняя запись не удаляется.'});continue;}
+   try{if(this.store.issues?.some(i=>i.id===id))throw new TaskConflict('Облачные копии задачи конфликтуют. Сначала восстановите нужную копию в данных.','recover');await rememberTask(this.io,'Planner/Data',task);
     const remote=byUid.get(taskUID(id))??await this.client.get(this.bases(id)[0]?.url??taskURL(this.config.listUrl,id));this.assertActive();const latest=this.local(id);if(!latest)throw new TaskConflict('Локальная задача исчезла во время запроса.');if(taskStatusToken(latest)!==taskStatusToken(task))throw new TaskConflict('Выполнение изменено локально во время запроса. Повторите обмен.');task=latest;
     await this.process(task,remote,result);
-   }catch(e){if(e instanceof DavConflict||e instanceof TaskConflict){result.conflicts++;result.issues.push({id,title:task.title,message:e.message,conflict:true});const remote=byUid.get(taskUID(id));await this.append('conflict',task,remote);}else if(e instanceof UnsupportedTodo){result.skipped++;result.issues.push({id,title:task.title,message:e.message});}else throw e;}
+   }catch(e){if(e instanceof DavConflict||e instanceof TaskConflict){result.conflicts++;result.issues.push({id,title:task.title,message:e.message,recovery:e instanceof TaskConflict&&e.action==='recover',recreate:e instanceof TaskConflict&&e.action==='recreate',conflict:true});const remote=byUid.get(taskUID(id));await this.append('conflict',task,remote);}else if(e instanceof UnsupportedTodo){result.skipped++;result.issues.push({id,title:task.title,message:e.message});}else throw e;}
   }
   const dir=this.root+'/runs';await this.io.mkdir(dir);await this.io.write(dir+'/'+crypto.randomUUID()+'.json',JSON.stringify(result));return result;
  });}

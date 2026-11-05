@@ -1,6 +1,8 @@
+import {displayDate as formatDate} from '../i18n';
+import {liveText as uiLiveText,readText as uiReadText,setText as uiSetText} from '../i18n';
+
 import {defaultAreas,areaById} from '../areas';
 import {type LifeArea,type Task } from '../model';
-import { formatDate } from '../periods';
 import {completionDate} from '../task-completion';
 import {planDeadline} from '../plan-policy';
 export const AREA_SYMBOLS:Record<string,string>={family:'❤️',home:'🏠',work:'💼',study:'📚',self:'👤'};
@@ -13,4 +15,4 @@ export function taskDisplay(task:Task,areas:readonly LifeArea[]=defaultAreas()){
  return{title,baseTitle:task.title,emoji,dateLabel,detail,color:area?.color??'#7765bc'};
 }
 /** Keep native color emoji independent of the selected note's pixel font. */
-export function renderTaskTitle(parent:HTMLElement,info:ReturnType<typeof taskDisplay>){parent.append(parent.ownerDocument.createTextNode(info.baseTitle));if(info.dateLabel){parent.append(parent.ownerDocument.createTextNode(' · '));const emoji=parent.createSpan();emoji.className='lp-task-emoji';emoji.setAttribute('aria-hidden','true');emoji.textContent=info.emoji;parent.append(emoji,parent.ownerDocument.createTextNode(' '+info.dateLabel));}}
+export function renderTaskTitle(parent:HTMLElement,info:ReturnType<typeof taskDisplay>){parent.append(parent.ownerDocument.createTextNode(info.baseTitle));if(info.dateLabel){parent.append(parent.ownerDocument.createTextNode(' · '));const emoji=parent.createSpan();emoji.className='lp-task-emoji';emoji.setAttribute('aria-hidden','true');uiSetText(emoji,uiLiveText(()=>uiReadText(info.emoji)));parent.append(emoji,parent.ownerDocument.createTextNode(' '+info.dateLabel));}}

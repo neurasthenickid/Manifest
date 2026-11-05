@@ -1,3 +1,4 @@
+import {t as i18nT} from '../i18n';
 import {startTimeout} from '../timers';
 import type {Editor,TFile,WorkspaceLeaf} from 'obsidian';
 import {freeNotesPatch,freeNotesPosition} from './free-notes-position';
@@ -11,8 +12,8 @@ export async function openFreeNotesEditor(leaf:WorkspaceLeaf,file:TFile,reveal:(
   if(view.file?.path===file.path&&candidate&&typeof candidate.getValue==='function'&&typeof candidate.setCursor==='function'&&typeof candidate.replaceRange==='function'){editor=candidate;break;}
   await wait(50);
  }
- if(!editor)throw new Error('Редактор заметки ещё не готов. Нажмите «Редактировать» ещё раз после загрузки.');
- const source=editor.getValue(),position=freeNotesPosition(source);if(!position)throw new Error('Раздел «Свободные записи» не найден в этой заметке.');
+ if(!editor)throw new Error(i18nT("notes.editorNotReady"));
+ const source=editor.getValue(),position=freeNotesPosition(source);if(!position)throw new Error(i18nT("notes.freeNotesMissing"));
  const patch=freeNotesPatch(source);if(patch)editor.replaceRange(patch.replacement,editor.offsetToPos(patch.from),editor.offsetToPos(patch.to));
  const target=freeNotesPosition(editor.getValue())!;editor.setCursor(target);editor.scrollIntoView({from:target,to:target},true);editor.focus();return editor;
 }

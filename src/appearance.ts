@@ -1,17 +1,18 @@
+import {message as i18nMessage} from './i18n';
 import {rankedHeaderScenes} from './header-selection';
 import type {PeriodType,Period} from './model';
 import {GENERATED_PRESETS} from './generated-styles';
 import {HEADER_PREVIEW} from './header-preview';
 import {HEADER_SCENES} from './header-catalog';
 import {headerClock,seasonForMonth,type Season,type Daypart} from './header-clock';
-export const STRICT_STYLE_PRESETS=[{id:'plain',title:'Спокойный',accent:'',file:''}] as const;
+export const STRICT_STYLE_PRESETS=[{id:'plain',title:i18nMessage("appearance.calm"),accent:'',file:''}] as const;
 export const STYLE_PRESETS=[...STRICT_STYLE_PRESETS,...GENERATED_PRESETS,HEADER_PREVIEW,...HEADER_SCENES] as const;
 export type StylePreset=typeof STYLE_PRESETS[number]['id']|`user:${string}`;
 export interface UserCover {id:string;title:string;path:string;season:Season|'any';daypart:Daypart|'any'}
-export const FONT_OPTIONS=[{id:'manrope',title:'Manrope · современный'},{id:'literata',title:'Literata · книжный'},{id:'jetbrains',title:'JetBrains Mono · моноширинный'},{id:'system',title:'Системный'},{id:'serif',title:'Системный с засечками'},{id:'mono',title:'Системный моноширинный'},{id:'obsidian',title:'Из темы Obsidian'}] as const;
+export const FONT_OPTIONS=[{id:'manrope',title:i18nMessage("fonts.manrope")},{id:'literata',title:i18nMessage("fonts.literata")},{id:'jetbrains',title:i18nMessage("fonts.jetbrains")},{id:'system',title:i18nMessage("fonts.system")},{id:'serif',title:i18nMessage("fonts.serif")},{id:'mono',title:i18nMessage("fonts.mono")},{id:'obsidian',title:i18nMessage("fonts.obsidian")}] as const;
 export interface NoteStyle {headerMode?:'auto';preset:StylePreset;font:typeof FONT_OPTIONS[number]['id'];customFont:string;bannerPath:string;motion:boolean;preview?:{season:Season;daypart:Daypart}}
-export const HEADER_SEASONS=[{id:'winter',title:'Зима'},{id:'spring',title:'Весна'},{id:'summer',title:'Лето'},{id:'autumn',title:'Осень'}] as const;
-export const HEADER_DAYPARTS=[{id:'morning',title:'Утро'},{id:'day',title:'День'},{id:'evening',title:'Вечер'},{id:'night',title:'Ночь'}] as const;
+export const HEADER_SEASONS=[{id:'winter',title:i18nMessage("season.winter")},{id:'spring',title:i18nMessage("season.spring")},{id:'summer',title:i18nMessage("season.summer")},{id:'autumn',title:i18nMessage("season.autumn")}] as const;
+export const HEADER_DAYPARTS=[{id:'morning',title:i18nMessage("routines.morning")},{id:'day',title:i18nMessage("period.day")},{id:'evening',title:i18nMessage("routines.evening")},{id:'night',title:i18nMessage("daypart.night")}] as const;
 /** Legacy preview payloads are ignored: season follows period, time stays local. */
 export const styleClock=(_style:NoteStyle,date=new Date(),p?:Pick<Period,'start'>)=>headerClock(date,p?seasonForMonth(Number(p.start.slice(5,7))):undefined);
 export type HeaderMode='auto'|'fixed';
@@ -20,8 +21,8 @@ export const plainStyle=():NoteStyle=>({preset:'plain',font:'system',customFont:
 export const periodStyle=(type:PeriodType):NoteStyle=>({...plainStyle(),preset:({day:'scene-petersburg',week:'scene-novgorod',month:'scene-moscow',quarter:'scene-baikal',year:'scene-altai'} as const)[type],font:type==='week'||type==='year'?'literata':'manrope'});
 export const periodAccent=(type:PeriodType)=>({day:'#9eceff',week:'#9effce',month:'#ffad9e',quarter:'#c4b0ef',year:'#b3c6e6'} as const)[type];
 export const styleKey=(p:Period)=>p.type+':'+p.start;
-const PLACE_PREFIXES:readonly [string,string][]=[['petersburg','Санкт-Петербург'],['moscow','Москва'],['novgorod','Великий Новгород'],['yaroslavl','Ярославль'],['nizhny','Нижний Новгород'],['khabarovsk','Хабаровск'],['kazan','Казань'],['ufa','Уфа'],['vladivostok','Владивосток'],['kaliningrad','Калининград'],['taiga','Сибирская тайга'],['altai','Алтай'],['baikal','Байкал'],['arctic','Северный полюс'],['antarctic','Южный полюс'],['ruskeala','Рускеала, Карелия'],['rgup','Северо-Западный филиал РГУП, Санкт-Петербург'],['msal','МГЮА, Москва']];
-export function styleCaption(preset:StylePreset){const scene=HEADER_SCENES.find(p=>p.id===preset);if(scene)return scene.title;if(preset==='headerPreview')return HEADER_PREVIEW.caption;if(preset.startsWith('novgorodMillennium'))return 'Великий Новгород · памятник «Тысячелетие России»';if(preset==='novgorodSquareWinter')return 'Великий Новгород · Софийская площадь';if(preset.startsWith('novgorodVolkhov'))return 'Великий Новгород · Кремль с Волхова';if(preset.startsWith('novgorodNevsky'))return 'Великий Новгород · памятник Александру Невскому';return PLACE_PREFIXES.find(([prefix])=>preset.startsWith(prefix))?.[1]??'Вымышленные миры';}
+const PLACE_PREFIXES:readonly [string,import('./i18n').TextSource][]=[['petersburg',i18nMessage("places.petersburg")],['moscow',i18nMessage("places.moscow")],['novgorod',i18nMessage("places.novgorod")],['yaroslavl',i18nMessage("places.yaroslavl")],['nizhny',i18nMessage("places.nizhny")],['khabarovsk',i18nMessage("places.khabarovsk")],['kazan',i18nMessage("places.kazan")],['ufa',i18nMessage("places.ufa")],['vladivostok',i18nMessage("places.vladivostok")],['kaliningrad',i18nMessage("places.kaliningrad")],['taiga',i18nMessage("places.taiga")],['altai',i18nMessage("places.altai")],['baikal',i18nMessage("places.baikal")],['arctic',i18nMessage("places.northPole")],['antarctic',i18nMessage("places.southPole")],['ruskeala',i18nMessage("places.ruskeala")],['rgup',i18nMessage("places.rgup")],['msal',i18nMessage("places.msal")]];
+export function styleCaption(preset:StylePreset){const scene=HEADER_SCENES.find(p=>p.id===preset);if(scene)return scene.title;if(preset==='headerPreview')return HEADER_PREVIEW.caption;if(preset.startsWith('novgorodMillennium'))return i18nMessage("places.novgorodMillennium");if(preset==='novgorodSquareWinter')return i18nMessage("places.novgorodSquare");if(preset.startsWith('novgorodVolkhov'))return i18nMessage("places.novgorodVolkhov");if(preset.startsWith('novgorodNevsky'))return i18nMessage("places.novgorodNevsky");return PLACE_PREFIXES.find(([prefix])=>preset.startsWith(prefix))?.[1]??i18nMessage("places.fictional");}
 export function availablePresets(collection:DecorationSettings['collection'],covers:UserCover[]=[]){return [...HEADER_SCENES,...(collection==='all'?[...GENERATED_PRESETS.filter(p=>!PLACE_PREFIXES.some(([prefix])=>p.id.startsWith(prefix))),...covers.map(c=>({id:`user:${c.id}` as StylePreset,title:c.title,accent:'',file:c.path}))]:[])];}
 export function styleAccent(preset:StylePreset){return STYLE_PRESETS.find(p=>p.id===preset)?.accent??'';}
 export interface HeaderMedia {file:string;builtin:boolean}

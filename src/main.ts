@@ -1,3 +1,8 @@
+import {onLanguageChange,type PlainKey,setAttribute} from './i18n';
+import type {Command} from 'obsidian';
+import {message as i18nMessage} from './i18n';
+import {liveText as uiLiveText,readText as uiReadText} from './i18n';
+import {t as i18nT} from './i18n';
 import {listVaultFiles} from './vault-files';
 import {startTimeout,stopTimeout,disposeTimeouts} from './timers';
 import {parseJSON} from './json';
@@ -29,6 +34,8 @@ import {CloudConnection,CloudAutoSync} from './integrations/cloud-connection';
 import {CloudSettingsFile,migrateCloud} from './integrations/cloud-settings';
 import {TaskSettingsFile} from './integrations/task-settings';
 import {validateRecord} from './domain';
+import {getLanguage} from 'obsidian';
+import {setLanguage,resolveLanguage,validLanguage,t} from './i18n';
 
 interface AppearanceSettings { accent: string; background: string }
 
@@ -53,11 +60,16 @@ export default class LifePlannerPlugin extends Plugin {
   async onload() {
     this.registerEditorExtension(plannerEditorMarkers(state=>state.field(editorLivePreviewField,false)===true));
     const win=this.app.workspace.containerEl.ownerDocument.defaultView!,doc=win.document;
+    const savedSettings:unknown=await this.loadData();
+    this.settings=normalizeSettings(savedSettings,{obsidianLanguage:getLanguage()});
+    if(savedSettings===null||savedSettings===undefined)await this.saveData(this.settings);
+    else if(typeof savedSettings==='object'&&!Array.isArray(savedSettings)&&!validLanguage((savedSettings as {language?:unknown}).language))await this.saveData({...savedSettings,language:'ru'});
+    setLanguage(resolveLanguage(this.settings.language,getLanguage()));
     this.register(disposeTimeouts);
     const adapter=this.app.vault.adapter,pluginDir=this.manifest.dir??this.app.vault.configDir+'/plugins/life-planner';
     this.headers=new HeaderCollection({read:async p=>await adapter.exists(p)?adapter.read(p):null,write:(p,v)=>adapter.write(p,v),readBinary:async p=>await adapter.exists(p)?adapter.readBinary(p):null,writeBinary:(p,v)=>adapter.writeBinary(p,v),mkdir:async p=>{let path='';for(const part of p.split('/')){path=path?path+'/'+part:part;if(!await adapter.exists(path))await adapter.mkdir(path);}}},pluginDir,githubHeaderSource(async url=>{const r=await requestUrl({url,throw:false});return {status:r.status,arrayBuffer:r.arrayBuffer};}));
     this.register(()=>this.headers.cancel());void this.headers.initialize();
-    this.settings=normalizeSettings(await this.loadData());this.applyAppearance();this.addSettingTab(new AppearanceTab(this));this.io = this.vaultIO(); this.store = new RecordStore(this.io); this.notes = new NotesService(this.io,'Planner',()=>this.settings);
+    this.applyAppearance();this.addSettingTab(new AppearanceTab(this));this.io = this.vaultIO(); this.store = new RecordStore(this.io); this.notes = new NotesService(this.io,'Planner',()=>this.settings);
     try {await this.store.load();} catch(error){this.notice(error);}
     void this.notes.simplifyStandardNotes().catch(error=>this.notice(error));
     const legacyTasks=new TaskSettingsFile(this.io);try{this.settings.taskConnection=await legacyTasks.load();}catch(e){this.notice(e);}
@@ -66,23 +78,25 @@ export default class LifePlannerPlugin extends Plugin {
     if(cloudLoadError)this.cloudConnection.reportError(cloudLoadError);this.cloudAuto=new CloudAutoSync(this.cloudConnection);this.register(()=>{this.cloudAuto.dispose();this.cloudConnection.dispose();});
     this.register(this.store.subscribe(change=>{if(change?.records.some(r=>r.kind==='event'||r.kind==='task'))this.cloudAuto.trigger();}));
     void this.cloudConnection.restore().then(()=>this.cloudAuto.trigger()).catch(e=>this.notice(e));
-    this.addCommand({id:'sync-cloud',name:'Синхронизировать связь с облаком',callback:()=>{void this.cloudConnection.sync().then(()=>new Notice(this.cloudConnection.status)).catch(e=>this.notice(e));}});
-    const automatic=()=>{if(this.alive&&!doc.hidden)this.cloudAuto.trigger();};
+    const localizedCommand=(command:Omit<Command,'name'>,key:PlainKey)=>{const registered=this.addCommand({...command,name:i18nT(key)});this.register(onLanguageChange(()=>{registered.name=i18nT(key);}));};
+    localizedCommand({id:'sync-cloud',callback:()=>{void this.cloudConnection.sync().then(()=>new Notice(this.cloudConnection.status)).catch(e=>this.notice(e));}},"commands.syncCloud");
+    const automatic=()=>{if(this.alive&&!doc.hidden){setLanguage(resolveLanguage(this.settings.language,getLanguage()));this.cloudAuto.trigger();}};
     const automaticTimer=win.setInterval(automatic,60_000);this.register(()=>win.clearInterval(automaticTimer));this.registerDomEvent(win,'focus',automatic);this.registerDomEvent(win,'online',automatic);
     this.registerDomEvent(doc,'visibilitychange',()=>{if(!doc.hidden)automatic();});
-    this.addRibbonIcon('calendar-days','Manifest · Сегодня',()=>{void this.openPeriod('day',today()).catch(e=>this.notice(e));});
+    const todayRibbon=this.addRibbonIcon('calendar-days',i18nT("commands.ribbonToday"),()=>{void this.openPeriod('day',today()).catch(e=>this.notice(e));});
+    setAttribute(todayRibbon,'aria-label',i18nMessage('commands.ribbonToday'));
     this.registerView(CALENDAR_VIEW,leaf=>new PlannerCalendarView(leaf,this));
-    this.addCommand({id:'open-calendar',name:'Открыть боковой календарь',callback:()=>{void this.openCalendar().catch(e=>this.notice(e));}});
+    localizedCommand({id:'open-calendar',callback:()=>{void this.openCalendar().catch(e=>this.notice(e));}},"commands.openCalendar");
     this.app.workspace.onLayoutReady(()=>{if(!this.alive)return;this.calendarReady=true;void this.calendar().startup(this.settings.sidebar,Platform.isMobile).catch(e=>this.notice(e));void this.restoreDailyNotesChoice().catch(e=>this.notice(e));});
-    this.addCommand({id:'connect-daily-notes',name:'Подключить дневные заметки к Daily Notes',callback:()=>{void this.connectDailyNotes().catch(e=>this.notice(e));}});
-    this.addCommand({id:'open-today',name:'Открыть сегодня',callback:()=>{void this.openPeriod('day',today()).catch(e=>this.notice(e));}});
-    this.addCommand({id:'open-period',name:'Открыть период по дате',callback:()=>this.periodPicker()});
-    this.addCommand({id:'reload-data',name:'Перечитать данные',callback:()=>{void this.store.reload().then(()=>new Notice('Данные перечитаны')).catch(e=>this.notice(e));}});
-    this.addCommand({id:'export-data',name:'Экспортировать данные',callback:()=>{void this.exportData().catch(e=>this.notice(e));}});
-    this.addCommand({id:'recover-data',name:'Восстановить запись из копии',callback:()=>{void this.recovery().catch(e=>this.notice(e));}});
+    localizedCommand({id:'connect-daily-notes',callback:()=>{void this.connectDailyNotes().catch(e=>this.notice(e));}},"commands.connectDaily");
+    localizedCommand({id:'open-today',callback:()=>{void this.openPeriod('day',today()).catch(e=>this.notice(e));}},"commands.openToday");
+    localizedCommand({id:'open-period',callback:()=>this.periodPicker()},"commands.openPeriod");
+    localizedCommand({id:'reload-data',callback:()=>{void this.store.reload().then(()=>new Notice(i18nT("notices.dataReloaded"))).catch(e=>this.notice(e));}},"commands.reloadData");
+    localizedCommand({id:'export-data',callback:()=>{void this.exportData().catch(e=>this.notice(e));}},"commands.exportData");
+    localizedCommand({id:'recover-data',callback:()=>{void this.recovery().catch(e=>this.notice(e));}},"commands.recoverData");
     this.registerMarkdownCodeBlockProcessor('life-planner',(source,container,ctx)=>{
-      if(this.notes.isTemplate(ctx.sourcePath)){container.classList.add('lp-template-description');el('p',container,'Блок: '+(MODULE_TITLES[source.trim()]??(source.trim()||'Все виджеты'))+'. Состав и порядок меняются в настройках Manifest; обычный текст ниже — шаблон новых заметок.');return;}
-      let module:WidgetModule;try{module=widgetModule(source);}catch(error){el('p',container,String(error),'lp-error');return;}
+      if(this.notes.isTemplate(ctx.sourcePath)){container.classList.add('lp-template-description');el('p',container,uiLiveText(()=>uiReadText('Блок: '+uiReadText((MODULE_TITLES[source.trim()]??(source.trim()||'Все виджеты')))+'. Состав и порядок меняются в настройках Manifest; обычный текст ниже — шаблон новых заметок.')));return;}
+      let module:WidgetModule;try{module=widgetModule(source);}catch(error){el('p',container,uiLiveText(()=>uiReadText(String(error))),'lp-error');return;}
       const child=new PlannerChild(container,this,ctx.sourcePath,module);this.children.add(child);ctx.addChild(child);
     });
     this.registerMarkdownPostProcessor((container,ctx)=>{const file=this.app.vault.getAbstractFileByPath(ctx.sourcePath);if(!this.notes.isTemplate(ctx.sourcePath)&&(ctx.sourcePath.startsWith('Planner/Journal/')||file instanceof TFile&&this.app.metadataCache.getFileCache(file)?.frontmatter?.['life-planner-type'])){hidePlannerMarkers(container);bindFreeNotes(container,()=>{void this.editFreeNotes(ctx.sourcePath,container).catch(e=>this.notice(e));});}});
@@ -109,7 +123,7 @@ export default class LifePlannerPlugin extends Plugin {
     await this.saveSettings({...this.settings,dailyNotes:'enabled'});
   }
   async saveSettings(next:PlannerSettings){
-    const previous=this.settings,normalized=normalizeSettings(next);const cloudChanged=JSON.stringify(previous.cloudConnection)!==JSON.stringify(normalized.cloudConnection);if(cloudChanged)await this.cloudSettings.save(normalized.cloudConnection);this.settings=normalized;if(cloudChanged){this.cloudConnection?.settingsChanged();this.cloudAuto?.trigger();}this.applyAppearance();for(const child of this.children)child.refresh();
+    const previous=this.settings,normalized=normalizeSettings(next,{obsidianLanguage:getLanguage()}),languageChanged=previous.language!==normalized.language&&JSON.stringify({...previous,language:undefined})===JSON.stringify({...normalized,language:undefined});const cloudChanged=JSON.stringify(previous.cloudConnection)!==JSON.stringify(normalized.cloudConnection);if(cloudChanged)await this.cloudSettings.save(normalized.cloudConnection);this.settings=normalized;setLanguage(resolveLanguage(normalized.language,getLanguage()));if(cloudChanged){this.cloudConnection?.settingsChanged();this.cloudAuto?.trigger();}this.applyAppearance();if(!languageChanged)for(const child of this.children)child.refresh();
     const layoutChanged=JSON.stringify(previous.layouts)!==JSON.stringify(normalized.layouts);
     this.settingsQueue=this.settingsQueue.catch(()=>undefined).then(async()=>{await this.saveData(normalized);if(layoutChanged)await this.notes.syncLayouts();if(normalized.dailyNotes==='enabled'&&previous.folders.day!==normalized.folders.day&&await ownsDailyNotes(this.dailyIO(),previous,this.app.vault.configDir))await configureDailyNotes(this.dailyIO(),normalized,this.app.vault.configDir);if(this.calendarReady)await this.calendar().settingsChanged(previous.sidebar,normalized.sidebar,Platform.isMobile);for(const leaf of this.app.workspace.getLeavesOfType(CALENDAR_VIEW))if(leaf.view instanceof PlannerCalendarView)leaf.view.render();});
     await this.settingsQueue;
@@ -134,7 +148,7 @@ export default class LifePlannerPlugin extends Plugin {
   }
   async editTemplate(type:PeriodType){const path=await this.notes.template(type);const leaf=this.mainLeaf();await leaf.setViewState({type:'markdown',state:{file:path,mode:'source'},active:true});}
   preview(type:PeriodType){
-    const modal=new Modal(this.app);modal.modalEl.classList.add('lp-layout-preview');el('h2',modal.contentEl,'Предпросмотр · '+type);el('p',modal.contentEl,'Предпросмотр без записи данных.');
+    const modal=new Modal(this.app);modal.modalEl.classList.add('lp-layout-preview');el('h2',modal.contentEl,uiLiveText(()=>uiReadText('Предпросмотр · '+type)));el('p',modal.contentEl,uiLiveText(()=>uiReadText('Предпросмотр без записи данных.')));
     const widgets:PlannerWidget[]=[],view=new PlannerViewState();
     const store={all:()=>[],get:()=>undefined,subscribe:()=>()=>{},save:async()=>{throw new Error('Предпросмотр не записывает данные.');}} as unknown as import('./model').PlannerStore;
     widgets.push(new PlannerWidget(el('div',modal.contentEl),store,period(type,today()),{headerCollection:this.headers,view,settings:()=>this.settings,resolveMedia:(file,builtin)=>builtin?(this.headers.resolve(file)?this.app.vault.adapter.getResourcePath(this.headers.resolve(file)!):undefined):this.app.vault.adapter.getResourcePath(file),openPeriod:async()=>{},openNote:async()=>{},openArea:async()=>{},exportData:async()=>{},recover:async()=>{},issues:()=>[]},'all'));
@@ -162,10 +176,10 @@ export default class LifePlannerPlugin extends Plugin {
   async openArea(id:string){await this.openNote(await this.notes.areaNote(id));}
   async openNote(path:string,leaf?:WorkspaceLeaf){await this.notes.ensureFoundation();const file=this.app.vault.getAbstractFileByPath(path);if(!(file instanceof TFile))throw new Error(`Не найдена заметка: ${path}`);await (leaf??this.mainLeaf()).openFile(file);}
   private periodPicker(){
-    const modal=new Modal(this.app);el('h2',modal.contentEl,'Открыть период');
-    const type=select(modal.contentEl,'Период',[{id:'day',title:'День'},{id:'week',title:'Неделя'},{id:'month',title:'Месяц'},{id:'quarter',title:'Квартал'},{id:'year',title:'Год'}],'day');
-    const date=field(modal.contentEl,'Дата (ДД-ММ-ГГГГ)',formatDate(today()));const error=el('p',modal.contentEl,'','lp-error');
-    const open=button(modal.contentEl,'Открыть',()=>{open.disabled=true;void Promise.resolve().then(()=>this.openPeriod(type.value as PeriodType,parseDate(date.value.trim()))).then(()=>modal.close()).catch(e=>{error.textContent=String(e);}).finally(()=>{open.disabled=false;});});
+    const modal=new Modal(this.app);el('h2',modal.contentEl,uiLiveText(()=>uiReadText('Открыть период')));
+    const type=select(modal.contentEl,uiLiveText(()=>uiReadText('Период')),[{id:'day',title:i18nT("period.day")},{id:'week',title:i18nT("period.week")},{id:'month',title:i18nT("period.month")},{id:'quarter',title:i18nT("period.quarter")},{id:'year',title:i18nT("period.year")}],'day');
+    const date=field(modal.contentEl,uiLiveText(()=>uiReadText('Дата (ДД-ММ-ГГГГ)')),formatDate(today()));const error=el('p',modal.contentEl,'','lp-error');
+    const open=button(modal.contentEl,uiLiveText(()=>uiReadText(i18nMessage("common.open"))),()=>{open.disabled=true;void Promise.resolve().then(()=>this.openPeriod(type.value as PeriodType,parseDate(date.value.trim()))).then(()=>modal.close()).catch(e=>{error.textContent=String(e);}).finally(()=>{open.disabled=false;});});
     modal.open();
   }
   async exportData(){
@@ -178,11 +192,11 @@ export default class LifePlannerPlugin extends Plugin {
     const path=`${folder}/${stamp}.md`;await this.io.create!(path,lines.join('\n'));await this.openNote(path);
   }
   async recovery(){
-    const modal=new Modal(this.app);el('h2',modal.contentEl,'Восстановление записи');el('p',modal.contentEl,'Выберите предыдущую версию. Текущий файл будет сохранён в recovery-originals.');
+    const modal=new Modal(this.app);el('h2',modal.contentEl,uiLiveText(()=>uiReadText('Восстановление записи')));el('p',modal.contentEl,uiLiveText(()=>uiReadText('Выберите предыдущую версию. Текущий файл будет сохранён в recovery-originals.')));
     const ids=new Set([...this.store.issues.map(i=>i.id).filter((id):id is string=>!!id),...(['task','event','visibility','day-rating','area-rating','daily-area-rating','definition','checkin'] as const).flatMap(k=>this.store.all(k).map(r=>r.id))]);
     const status=el('p',modal.contentEl);let found=false;
-    for(const id of ids){for(const path of await this.store.backups(id)){let label=`${id} · ${path.split('/').at(-1)}`;try{const backup=parseJSON(await this.io.read(path)??'null');validateRecord(backup);if(backup.kind==='task')label=`${backup.title} · ${backup.status==='done'?'выполнено':backup.status==='doing'?'в работе':'не выполнено'} · ${this.settings.areas.find(a=>a.id===backup.areaId)?.title??backup.areaId} · версия ${backup.version}`+(backup.plannedDate?' · план '+formatDate(backup.plannedDate):'')+(backup.dueDate?' · срок '+formatDate(backup.dueDate):'')+(backup.description?' · '+backup.description.slice(0,120):'');}catch{continue;}found=true;button(modal.contentEl,label,()=>{void this.store.recover(id,path).then(()=>{modal.close();new Notice('Запись восстановлена');}).catch(e=>{status.textContent=String(e);});});}}
-    if(!found)el('p',modal.contentEl,'Проверенных предыдущих версий пока нет. Исходные файлы сохранены; не заменяйте их пустыми данными.');modal.open();
+    for(const id of ids){for(const path of await this.store.backups(id)){let label=`${id} · ${path.split('/').at(-1)}`;try{const backup=parseJSON(await this.io.read(path)??'null');validateRecord(backup);if(backup.kind==='task')label=`${backup.title} · ${backup.status==='done'?'выполнено':backup.status==='doing'?'в работе':'не выполнено'} · ${this.settings.areas.find(a=>a.id===backup.areaId)?.title??backup.areaId} · версия ${backup.version}`+(backup.plannedDate?' · план '+formatDate(backup.plannedDate):'')+(backup.dueDate?' · срок '+formatDate(backup.dueDate):'')+(backup.description?' · '+backup.description.slice(0,120):'');}catch{continue;}found=true;button(modal.contentEl,uiLiveText(()=>uiReadText(label)),()=>{void this.store.recover(id,path).then(()=>{modal.close();new Notice('Запись восстановлена');}).catch(e=>{status.textContent=String(e);});});}}
+    if(!found)el('p',modal.contentEl,uiLiveText(()=>uiReadText('Проверенных предыдущих версий пока нет. Исходные файлы сохранены; не заменяйте их пустыми данными.')));modal.open();
   }
 }
 
@@ -202,7 +216,7 @@ class PlannerChild extends MarkdownRenderChild {
   private async mount(){
     try{const context=await this.plugin.notes.context(this.path);if(this.disposed)return;this.releaseWidth=acquirePlannerWidth(this.containerEl);this.widget=new PlannerWidget(this.containerEl,this.plugin.store,context,{
       headerCollection:this.plugin.headers,view:this.plugin.stateFor(this.containerEl),settings:()=>this.plugin.settings,saveSettings:next=>this.plugin.saveSettings(next),resolveMedia:(file,builtin)=>{if(builtin){const path=this.plugin.headers.resolve(file);return path?this.plugin.app.vault.adapter.getResourcePath(path):undefined;}const f=this.plugin.app.vault.getAbstractFileByPath(file);return f instanceof TFile?this.plugin.app.vault.getResourcePath(f):undefined;},openPeriod:(type,date)=>this.plugin.openPeriod(type,date,this.plugin.leafFor(this.containerEl)),openNote:path=>this.plugin.openNote(path),openArea:id=>this.plugin.openArea(id),exportData:()=>this.plugin.exportData(),recover:()=>this.plugin.recovery(),issues:()=>this.plugin.store.issues.map(i=>`${i.path}: ${i.message}`)
-    },this.module);this.plugin.applyAppearance();}catch(e){if(!this.disposed)el('p',this.containerEl,`Manifest: ${e instanceof Error?e.message:String(e)}`,'lp-error');}
+    },this.module);this.plugin.applyAppearance();}catch(e){if(!this.disposed)el('p',this.containerEl,uiLiveText(()=>uiReadText(`Manifest: ${e instanceof Error?e.message:String(e)}`)),'lp-error');}
   }
   onunload(){this.disposed=true;this.widget?.destroy();this.releaseWidth?.();this.plugin.releaseChild(this);}
 }

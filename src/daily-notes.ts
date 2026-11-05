@@ -1,3 +1,4 @@
+import {t as i18nT} from './i18n';
 import {object,parseJSON} from './json';
 import type {FileIO} from './storage';
 import type {PlannerSettings} from './settings';
@@ -23,17 +24,17 @@ export async function dailyNotesStartupChoice(io:FileIO,settings:PlannerSettings
 
 /** Native config files are outside Vault's Markdown index; use the mobile DataAdapter. */
 export async function configureDailyNotes(io:FileIO,settings:PlannerSettings,configDir:string,root='Planner'):Promise<boolean>{
- if(typeof configDir!=='string'||!configDir.trim())throw new Error('Нужна папка конфигурации текущего хранилища.');
+ if(typeof configDir!=='string'||!configDir.trim())throw new Error(i18nT("dailyNotes.configRequired"));
  const daily=configDir+'/daily-notes.json',core=configDir+'/core-plugins.json';
  const beforeDaily=await io.read(daily),beforeCore=await io.read(core);
  const parsed=beforeDaily===null?{}:parseJSON(beforeDaily);
- if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error('Daily Notes: некорректные настройки; файл не изменён.');
+ if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))throw new Error(i18nT("dailyNotes.invalidSettings"));
  const folder=root+'/Journal/'+settings.folders.day;
  const options={...object(parsed),folder,format:await dailyFilenameFormat(io,folder),template:root+'/Templates/Obsidian Daily Notes'};
  let plugins:unknown=beforeCore===null?null:parseJSON(beforeCore);
- if(Array.isArray(plugins)){if(!plugins.every(p=>typeof p==='string'))throw new Error('Некорректный список основных плагинов.');plugins=[...new Set([...plugins,'daily-notes'])];}
+ if(Array.isArray(plugins)){if(!plugins.every(p=>typeof p==='string'))throw new Error(i18nT("dailyNotes.invalidCoreList"));plugins=[...new Set([...plugins,'daily-notes'])];}
  else if(plugins&&typeof plugins==='object'&&Object.values(plugins).every(v=>typeof v==='boolean'))plugins={...plugins,'daily-notes':true};
- else if(plugins!==null)throw new Error('Некорректный список основных плагинов; настройки не изменены.');
+ else if(plugins!==null)throw new Error(i18nT("dailyNotes.coreListUnchanged"));
  // An absent file means host defaults; do not replace all implicit core plugins.
  const updates:Array<{path:string;before:string|null;value:unknown}>=[{path:daily,before:beforeDaily,value:options},...(beforeCore===null?[]:[{path:core,before:beforeCore,value:plugins}])].filter(u=>u.before===null||JSON.stringify(parseJSON(u.before))!==JSON.stringify(u.value));
  if(!updates.length)return false;
@@ -41,8 +42,8 @@ export async function configureDailyNotes(io:FileIO,settings:PlannerSettings,con
  // DataAdapter has no atomic compare-and-swap, so this is not a filesystem lock.
  const backup=root+'/Data/integration-backups/'+crypto.randomUUID()+'.json';await io.mkdir(root+'/Data/integration-backups');
  const backupText=JSON.stringify(updates.map(u=>({path:u.path,content:u.before})),null,2);await io.write(backup,backupText);
- if(await io.read(backup)!==backupText)throw new Error('Копия настроек Daily Notes не подтверждена.');
- for(const u of updates)if(await io.read(u.path)!==u.before)throw new Error('Настройки Daily Notes изменились во время подключения. Повторите действие.');
- for(const u of updates){if(await io.read(u.path)!==u.before)throw new Error('Настройки Daily Notes изменились во время подключения. Повторите действие.');const text=JSON.stringify(u.value,null,2)+'\n';await io.mkdir(configDir);await io.write(u.path,text);if(await io.read(u.path)!==text)throw new Error('Настройки Daily Notes не сохранились.');}
+ if(await io.read(backup)!==backupText)throw new Error(i18nT("dailyNotes.backupUnverified"));
+ for(const u of updates)if(await io.read(u.path)!==u.before)throw new Error(i18nT("dailyNotes.concurrentChange"));
+ for(const u of updates){if(await io.read(u.path)!==u.before)throw new Error(i18nT("dailyNotes.concurrentChange"));const text=JSON.stringify(u.value,null,2)+'\n';await io.mkdir(configDir);await io.write(u.path,text);if(await io.read(u.path)!==text)throw new Error(i18nT("dailyNotes.saveFailed"));}
  return true;
 }

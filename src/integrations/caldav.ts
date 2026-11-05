@@ -1,3 +1,5 @@
+import {t as i18nT} from '../i18n';
+
 import {startTimeout,stopTimeout} from '../timers';
 export const YANDEX_CALDAV='https://caldav.yandex.ru/';
 export interface DavResponse {status:number;headers:Record<string,string>;text:string}
@@ -51,7 +53,7 @@ export class CaldavClient {
   const rows=await this.propfind(this.url(home),'<d:resourcetype/><d:displayname/><c:supported-calendar-component-set/><d:current-user-privilege-set/>','1');
   return rows.filter(r=>r.status===200&&first(r.props,DAV,'resourcetype')?.getElementsByTagNameNS(CAL,'calendar').length).map(r=>{
    const rights=first(r.props,DAV,'current-user-privilege-set');const names=[...rights?.getElementsByTagNameNS(DAV,'privilege')??[]].flatMap(p=>[...p.children].map(c=>c.localName));
-   return{url:this.url(r.url),title:first(r.props,DAV,'displayname')?.textContent?.trim()||'Календарь',components:[...first(r.props,CAL,'supported-calendar-component-set')?.getElementsByTagNameNS(CAL,'comp')??[]].map(c=>c.getAttribute('name')??''),writable:names.includes('all')||names.includes('write')||names.includes('write-content')&&names.includes('bind')&&names.includes('unbind')};
+   return{url:this.url(r.url),title:first(r.props,DAV,'displayname')?.textContent?.trim()||i18nT("calendar.title"),components:[...first(r.props,CAL,'supported-calendar-component-set')?.getElementsByTagNameNS(CAL,'comp')??[]].map(c=>c.getAttribute('name')??''),writable:names.includes('all')||names.includes('write')||names.includes('write-content')&&names.includes('bind')&&names.includes('unbind')};
   });
  }
  async list(calendar:string):Promise<DavResource[]>{

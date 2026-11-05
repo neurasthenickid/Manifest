@@ -1,3 +1,6 @@
+import {message as i18nMessage} from '../i18n';
+import {liveText as uiLiveText,readText as uiReadText} from '../i18n';
+
 import {ItemView,type WorkspaceLeaf,TFile} from 'obsidian';
 import type LifePlannerPlugin from '../main';
 import {period,today,addDays} from '../periods';
@@ -16,10 +19,10 @@ export class PlannerCalendarView extends ItemView {
   this.contentEl.classList.toggle('lp-concept',this.plugin.settings.theme==='concept');this.contentEl.style.setProperty('--lp-accent',this.plugin.settings.accent);
   this.contentEl.style.setProperty('--lp-background',this.plugin.settings.background);
   const nav=el('div',this.contentEl,undefined,'lp-sidebar-nav');
-  button(nav,'←',()=>{this.date=period('month',addDays(period('month',this.date).start,-1)).start;this.render();});
-  button(nav,'→',()=>{this.date=period('month',this.date).end;this.render();});
+  button(nav,uiLiveText(()=>uiReadText('←')),()=>{this.date=period('month',addDays(period('month',this.date).start,-1)).start;this.render();});
+  button(nav,uiLiveText(()=>uiReadText('→')),()=>{this.date=period('month',this.date).end;this.render();});
   const month=period('month',this.date),folder='Planner/Journal/'+this.plugin.settings.folders.day+'/';
-  const box=renderMiniCalendar(this.contentEl,month.start,(type,date)=>{this.date=date;this.render();void this.plugin.openPeriod(type,date).catch(e=>el('p',this.contentEl,String(e),'lp-error'));},this.date,date=>this.app.vault.getAbstractFileByPath(folder+date.slice(8)+'-'+date.slice(5,7)+'-'+date.slice(0,4)+'.md') instanceof TFile);
-  const title=box.querySelector('.lp-mini-title')!;nav.insertBefore(title,nav.lastElementChild);const now=button(this.contentEl,'Сегодня',()=>{this.date=today();this.render();},'lp-sidebar-today');this.contentEl.insertBefore(now,box);
+  const box=renderMiniCalendar(this.contentEl,month.start,(type,date)=>{this.date=date;this.render();void this.plugin.openPeriod(type,date).catch(e=>el('p',this.contentEl,uiLiveText(()=>uiReadText(String(e))),'lp-error'));},this.date,date=>this.app.vault.getAbstractFileByPath(folder+date.slice(8)+'-'+date.slice(5,7)+'-'+date.slice(0,4)+'.md') instanceof TFile);
+  const title=box.querySelector('.lp-mini-title')!;nav.insertBefore(title,nav.lastElementChild);const now=button(this.contentEl,uiLiveText(()=>uiReadText(i18nMessage("common.today"))),()=>{this.date=today();this.render();},'lp-sidebar-today');this.contentEl.insertBefore(now,box);
  }
 }

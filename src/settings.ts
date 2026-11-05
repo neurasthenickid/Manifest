@@ -1,3 +1,4 @@
+import {message as i18nMessage} from './i18n';
 import {object} from './json';
 import {cloudDefaults,normalizeCloud,type CloudSettings} from './integrations/cloud-settings';
 import { canonicalLayout, periodModules, type WidgetModule } from './ui/modules';
@@ -6,10 +7,12 @@ import {plainStyle,periodStyle,normalizeStyle,localImagePath,STYLE_PRESETS,type 
 import {connectionDefaults,type CalendarConnectionSettings} from './integrations/connection';
 import {defaultAreas,normalizeAreas,validAreaId} from './areas';
 import type {LifeArea} from './model';
+import {validLanguage,resolveLanguage,type Language,type LanguageSetting} from './i18n';
 import {taskConnectionDefaults,normalizeTaskConnection,type TaskConnectionSettings} from './integrations/task-connection';
 export const PERIOD_TYPES:PeriodType[]=['day','week','month','quarter','year'];
-export const PERIOD_TITLES:Record<PeriodType,string>={day:'День',week:'Неделя',month:'Месяц',quarter:'Квартал',year:'Год'};
+export const PERIOD_TITLES:Record<PeriodType,import('./i18n').TextSource>={day:i18nMessage("period.day"),week:i18nMessage("period.week"),month:i18nMessage("period.month"),quarter:i18nMessage("period.quarter"),year:i18nMessage("period.year")};
 export interface PlannerSettings {
+ language:LanguageSetting;
  schemaVersion:1; accent:string;background:string;width:number;density:'compact'|'comfortable';theme:'concept'|'obsidian';
  decoration:DecorationSettings;
  areas:LifeArea[];
@@ -23,12 +26,13 @@ export interface PlannerSettings {
  sidebar:{enabled:boolean;side:'left'|'right';follow:boolean};
  folders:Record<PeriodType,string>;layouts:Record<PeriodType,WidgetModule[]>;
 }
-export function defaultSettings():PlannerSettings{return{schemaVersion:1,dailyNotes:'pending',calendarRangeVersion:2,cloudConnection:cloudDefaults(),areas:defaultAreas(),theme:'concept',calendarConnection:connectionDefaults(),taskConnection:taskConnectionDefaults(),decoration:{modes:{day:'auto',week:'auto',month:'auto',quarter:'auto',year:'auto'},enabled:true,motion:true,collection:'all',defaults:Object.fromEntries(PERIOD_TYPES.map(type=>[type,periodStyle(type)])) as Record<PeriodType,ReturnType<typeof plainStyle>>,notes:{}},accent:'#ad98e6',background:'',width:1400,density:'compact',calendar:{startHour:6,endHour:24,hourHeight:40},sidebar:{enabled:true,side:'left',follow:true},folders:{day:'01 День',week:'02 Неделя',month:'03 Месяц',quarter:'04 Квартал',year:'05 Год'},layouts:Object.fromEntries(PERIOD_TYPES.map(type=>[type,periodModules(type)])) as Record<PeriodType,WidgetModule[]>};}
+export function defaultSettings(initialLanguage:Language='ru'):PlannerSettings{return{schemaVersion:1,language:'auto',dailyNotes:'pending',calendarRangeVersion:2,cloudConnection:cloudDefaults(),areas:defaultAreas(initialLanguage),theme:'concept',calendarConnection:connectionDefaults(),taskConnection:taskConnectionDefaults(),decoration:{modes:{day:'auto',week:'auto',month:'auto',quarter:'auto',year:'auto'},enabled:true,motion:true,collection:'all',defaults:Object.fromEntries(PERIOD_TYPES.map(type=>[type,periodStyle(type)])) as Record<PeriodType,ReturnType<typeof plainStyle>>,notes:{}},accent:'#ad98e6',background:'',width:1400,density:'compact',calendar:{startHour:6,endHour:24,hourHeight:40},sidebar:{enabled:true,side:'left',follow:true},folders:{day:'01 День',week:'02 Неделя',month:'03 Месяц',quarter:'04 Квартал',year:'05 Год'},layouts:Object.fromEntries(PERIOD_TYPES.map(type=>[type,periodModules(type)])) as Record<PeriodType,WidgetModule[]>};}
 /** Repairs unknown/older plugin settings, never vault records. */
-export function normalizeSettings(input:unknown):PlannerSettings {
- const d=defaultSettings(),s=object(input);
+export function normalizeSettings(input:unknown,host:{obsidianLanguage:string}={obsidianLanguage:'en'}):PlannerSettings {
+ const fresh=input===null||input===undefined,s=object(input),choice=validLanguage(s.language)?s.language:fresh?'auto':'ru';
+ const d=defaultSettings(resolveLanguage(choice,host.obsidianLanguage));d.language=choice;
  d.dailyNotes=s.dailyNotes==='enabled'||s.dailyNotes==='disabled'?s.dailyNotes:'pending';
- d.areas=normalizeAreas(s.areas);d.taskConnection=normalizeTaskConnection(s.taskConnection);
+ d.areas=Array.isArray(s.areas)?normalizeAreas(s.areas):defaultAreas(fresh?resolveLanguage(choice,host.obsidianLanguage):'ru');d.taskConnection=normalizeTaskConnection(s.taskConnection);
  d.mobileHeaderFocus={};if(s.mobileHeaderFocus&&typeof s.mobileHeaderFocus==='object')for(const [id,value]of Object.entries(s.mobileHeaderFocus))if((STYLE_PRESETS.some(p=>p.id===id)||/^(scene-|user:)[a-z0-9-]{1,80}$/.test(id))&&typeof value==='number'&&Number.isFinite(value))d.mobileHeaderFocus[id]=Math.max(0,Math.min(100,value));
  const definitionOrder=object(s.definitionOrder);d.definitionOrder={};for(const type of ['habit','morning','evening','workout'] as const){const order=definitionOrder[type];if(Array.isArray(order))d.definitionOrder[type]=[...new Set(order.filter((id:unknown):id is string=>typeof id==='string'&&/^[\w.:-]{1,128}$/.test(id)).slice(0,2000))];}
  const c=object(s.calendarConnection);if(c&&typeof c==='object'){const v=d.calendarConnection;if(typeof c.username==='string'&&c.username.length<320)v.username=c.username.trim();if(typeof c.calendarUrl==='string'&&/^https:\/\/caldav\.yandex\.ru\//.test(c.calendarUrl)&&!/[?#]/.test(c.calendarUrl))v.calendarUrl=c.calendarUrl;if(validAreaId(c.areaId))v.areaId=c.areaId;if(c.mode==='both')v.mode='both';if(typeof c.auto==='boolean')v.auto=c.auto;if(typeof c.secretId==='string'&&/^life-planner-yandex-[a-f0-9]{32}$/.test(c.secretId))v.secretId=c.secretId;}

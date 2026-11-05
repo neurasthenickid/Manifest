@@ -1,5 +1,8 @@
+import {t as i18nT} from '../i18n';
+import {displayDate as formatDate} from '../i18n';
+import {liveText as uiLiveText,readText as uiReadText,setAttribute as uiSetAttr} from '../i18n';
 import { monthCardWeeks, monthCaptionLines, monthNames } from '../month-cards';
-import { formatDate, period, today } from '../periods';
+import { period, today } from '../periods';
 import { button, el } from './elements';
 
 /** Used exclusively by ordinary quarter/year calendars. Returns lifecycle cleanup. */
@@ -11,13 +14,13 @@ export function renderMonthCards(parent: HTMLElement, start: string, end: string
     const month = period('month', date);
     const card = el('section', parent, undefined, 'lp-overview-month');
     card.dataset.month = month.start;
-    button(card, `${monthNames[Number(date.slice(5,7))-1]} ${date.slice(0,4)} г.`, ()=>open('month', month.start), 'lp-overview-title');
+    button(card, uiLiveText(()=>uiReadText(`${monthNames[Number(date.slice(5,7))-1]} ${date.slice(0,4)} г.`)), ()=>open('month', month.start), 'lp-overview-title');
     const heading = el('div', card, undefined, 'lp-overview-row lp-overview-head');
-    for (const text of ['№','Пн','Вт','Ср','Чт','Пт','Сб','Вс']) el('span', heading, text);
+    for (const text of ['№','Пн','Вт','Ср','Чт','Пт','Сб','Вс']) el('span', heading, uiLiveText(()=>uiReadText(text)));
     for (const week of monthCardWeeks(date)) {
       const row = el('div', card, undefined, 'lp-overview-row');
-      const weekButton = button(row, week.key.split('-W')[1], ()=>open('week', week.start), 'lp-overview-week');
-      weekButton.setAttribute('aria-label', 'Неделя '+week.key);
+      const weekButton = button(row, uiLiveText(()=>uiReadText(week.key.split('-W')[1])), ()=>open('week', week.start), 'lp-overview-week');
+      uiSetAttr(weekButton,'aria-label',uiLiveText(()=>uiReadText(i18nT("calendar.weekNamed",{p0:week.key}))));
       for (const group of week.groups) {
         const host = group.outside ? el('div', row, undefined, 'lp-overview-neighbors') : row;
         if (group.outside) { host.style.setProperty('--neighbor-count', String(group.dates.length)); host.dataset.count = String(group.dates.length); }
@@ -25,9 +28,9 @@ export function renderMonthCards(parent: HTMLElement, start: string, end: string
         const numbers: HTMLElement[] = [];
         for (const value of group.dates) {
           const day = button(days, '', ()=>open('day', value), 'lp-overview-date');
-          numbers.push(el('span', day, String(Number(value.slice(8))), 'lp-overview-number'));
+          numbers.push(el('span', day, uiLiveText(()=>uiReadText(String(Number(value.slice(8))))), 'lp-overview-number'));
           day.dataset.date = value;
-          day.setAttribute('aria-label', formatDate(value));
+          uiSetAttr(day,'aria-label',uiLiveText(()=>uiReadText(formatDate(value))));
           day.setAttribute('aria-pressed', String(value === selected));
           if (value === current) { day.classList.add('is-today'); day.setAttribute('aria-current','date'); }
           if (value === selected) day.classList.add('is-selected');
@@ -35,7 +38,7 @@ export function renderMonthCards(parent: HTMLElement, start: string, end: string
         if (group.outside) {
           const caption = el('div', host, undefined, 'lp-overview-caption');
           caption.setAttribute('aria-hidden','true');
-          const text = el('span', caption, group.label);
+          const text = el('span', caption, uiLiveText(()=>uiReadText(group.label)));
           if (group.dates.length > 1) captions.push({caption,text,numbers});
         }
       }
