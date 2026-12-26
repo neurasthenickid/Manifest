@@ -12,6 +12,14 @@ Manifest was previously called Life Planner. Its technical ID remains `life-plan
 - Static illustrated headers selected for the note's season and current local time, with saved manual choices and mobile framing. Headers are optional; animations are not included.
 - Vault-local data and Markdown notes. Calendar/task CalDAV and vault WebDAV connections are optional and off until configured.
 
+## Print a day
+
+Open a daily note in reading view and choose **Print**. The A4 preview includes the schedule, open tasks across all areas, habits, routines and scheduled exercises. Stars mark favorites. Undated tasks are optional. When you print tomorrow's plan, the preview includes unfinished tasks expected to carry over. Previewing never changes your records.
+
+Choose the morning version of the day's header, a line drawing or no illustration. Check the page count before printing. Notes give way to planned items on busy days. If the system dialog has no preview, review the sheet inside Manifest or choose **Save PDF** and open the file in `Planner/Exports`. Keep the paper marks yourself and enter them in Manifest later.
+
+The plugin includes Russian, English, German, French, Dutch, Polish, Spanish and European Portuguese. Select **Interface language** in Manifest settings or follow Obsidian automatically. Your own titles and saved area names stay as written.
+
 ## Install and update
 
 Plugin releases are distributed through [GitHub Releases](https://github.com/neurasthenickid/Manifest/releases). Each code release includes separate `main.js`, `manifest.json` and `styles.css`, with an exact numeric tag matching the manifest version. The existing [Obsidian directory page](https://community.obsidian.md/plugins/life-planner) is a separate publication surface: its displayed version and automated review must be checked independently of GitHub.
