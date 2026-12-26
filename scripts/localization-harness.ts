@@ -35,7 +35,11 @@ const headerIO:HeaderIO={read:io.read,write:io.write,mkdir:io.mkdir,readBinary:a
 const headers=new HeaderCollection(headerIO,pluginDir,{manifest:async()=>new TextEncoder().encode(JSON.stringify(catalog)).buffer,image:async hash=>{const file=catalog.files.find(f=>f.sha256===hash);if(!file)throw Error('Fixture image missing');return (await fetch('/media/'+file.path)).arrayBuffer();}},catalog);
 await headers.initialize();
 const style=()=>{host.style.setProperty('--lp-accent',settings.accent);host.style.setProperty('--lp-background',settings.background);};
-async function mount(type:PeriodType,date=DEMO_DAY){currentType=type;currentDate=date;view.setDate(date);await notes.ensurePeriod(type,date);widget?.destroy();release();host.replaceChildren();style();release=acquirePlannerWidth(host);widget=new PlannerWidget(host,store,period(type,date),{view,settings:()=>settings,saveSettings,resolveMedia:(file,builtin)=>builtin?'/media/'+file:undefined,openPeriod:mount,openNote:async()=>{},openArea:async id=>{await notes.areaNote(id);},exportData:async()=>{},recover:async()=>{},issues:()=>store.issues.map(i=>i.message)},'all');}
+let printedPdf: {date:string;bytes:number;signature:string}|undefined;
+async function mount(type:PeriodType,date=DEMO_DAY){currentType=type;currentDate=date;view.setDate(date);await notes.ensurePeriod(type,date);widget?.destroy();release();host.replaceChildren();style();release=acquirePlannerWidth(host);widget=new PlannerWidget(host,store,period(type,date),{view,settings:()=>settings,saveSettings,
+ readPrintImage:async file=>(await fetch('/media/'+file)).arrayBuffer(),
+ savePrint:async (day,data)=>{printedPdf={date:day,bytes:data.byteLength,signature:new TextDecoder().decode(data.slice(0,5))};return 'Planner/Exports/'+day+'.pdf';},
+ resolveMedia:(file,builtin)=>builtin?'/media/'+file:undefined,openPeriod:mount,openNote:async()=>{},openArea:async id=>{await notes.areaNote(id);},exportData:async()=>{},recover:async()=>{},issues:()=>store.issues.map(i=>i.message)},'all');}
 async function saveSettings(next:PlannerSettings){const previous=settings;settings=normalizeSettings(next,{obsidianLanguage:hostLanguage});const languageOnly=previous.language!==settings.language&&JSON.stringify({...previous,language:undefined})===JSON.stringify({...settings,language:undefined});setLanguage(resolveLanguage(settings.language,hostLanguage));localStorage.setItem(prefix+'settings',JSON.stringify(settings));if(JSON.stringify(previous.cloudConnection)!==JSON.stringify(settings.cloudConnection))cloud.connection.settingsChanged();if(!languageOnly){style();widget?.render();}}
 const cloud=createCloudHarness(io,store,()=>settings,saveSettings,()=>settings.areas,async()=>{});
 const showSettings=(section:Parameters<typeof renderSettingsPanel>[2]='periods')=>renderSettingsPanel(settingsHost,{headers,get:()=>settings,save:saveSettings,template:async()=>{},preview:()=>{},openCalendar:async()=>{},sync:()=>notes.syncLayouts(),export:async()=>{},recover:async()=>{},store,cloudConnection:cloud.connection,cloudAuto:cloud.auto,openArea:async id=>{await notes.areaNote(id);}},section);
@@ -44,7 +48,7 @@ const app={workspace:{on:()=>({}),getActiveFile:()=>({path:activePath()})},vault
 const sidebar=new PlannerCalendarView({app,contentEl:sidebarHost} as never,{get settings(){return settings;},notes,stateForActive:()=>view,openPeriod:mount} as never);
 await mount('day');await sidebar.onOpen();
 Object.assign(window,{localizationTest:{
- ready:true,languages:LANGUAGES,language:()=>currentLanguage(),locale:()=>currentLocale(),settings:()=>settings,open:mount,showSettings,
+ ready:true,printedPdf:()=>printedPdf,languages:LANGUAGES,language:()=>currentLanguage(),locale:()=>currentLocale(),settings:()=>settings,open:mount,showSettings,
  hideSettings:()=>{disposeSettingsPanel(settingsHost);settingsHost.replaceChildren();},
  setLanguage:async(language:LanguageSetting)=>saveSettings({...settings,language}),
  hostLanguage:(value:string)=>{hostLanguage=value;setLanguage(resolveLanguage(settings.language,hostLanguage));},
