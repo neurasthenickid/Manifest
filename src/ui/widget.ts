@@ -1,3 +1,4 @@
+import {printDialog} from './day-print';
 import {displayNumber,refreshLocalized} from '../i18n';
 import {weekdayLabels} from '../i18n';
 import {localizedError as i18nError} from '../i18n';
@@ -55,6 +56,8 @@ export interface WidgetActions {
   headerCollection?:Pick<HeaderCollection,'state'|'subscribe'>;
   view?:PlannerViewState;
   saveSettings?:(settings:PlannerSettings)=>Promise<void>;
+  savePrint?:(date:string,bytes:ArrayBuffer)=>Promise<string>;
+  readPrintImage?:(file:string,builtin:boolean)=>Promise<ArrayBuffer>;
   resolveMedia?:(file:string,builtin:boolean)=>string|undefined;
   settings?:()=>PlannerSettings;
   openPeriod(type: PeriodType, date: string): Promise<void>;
@@ -236,7 +239,10 @@ export class PlannerWidget {
       const uncollection=this.actions.headerCollection?.subscribe(refresh);refresh();
       const unwatch=watchHeaderClock(refresh,banner);this.gestureCleanups.push(()=>{active=false;generation++;unwatch();uncollection?.();});
     }
-    if(this.actions.saveSettings){const tools=el('div',header,undefined,'lp-style-tools');button(tools,uiLiveText(()=>uiReadText(i18nT("appearance.randomTheme"))),()=>this.randomizeStyle(),'lp-style-button lp-style-random');button(tools,uiLiveText(()=>uiReadText(i18nT("appearance.configureTheme"))),()=>this.changeStyle(),'lp-style-button');}
+    if(this.actions.saveSettings){const tools=el('div',header,undefined,'lp-style-tools');button(tools,uiLiveText(()=>uiReadText(i18nT("appearance.randomTheme"))),()=>this.randomizeStyle(),'lp-style-button lp-style-random');button(tools,uiLiveText(()=>uiReadText(i18nT("appearance.configureTheme"))),()=>this.changeStyle(),'lp-style-button');
+      if(this.context.type==='day')button(tools,i18nMessage('print.go'),()=>this.forms.custom(i18nMessage('print.day'),
+        (parent,close)=>this.forms.onClose(printDialog(parent,close,this.store,this.settings,this.context,this.actions)),'frame'),'lp-style-button lp-day-print');
+    }
     const p=this.context,nav=el('nav',this.content,undefined,'lp-nav'),periods=el('div',nav,undefined,'lp-period-tabs');periods.setAttribute('role','group');uiSetAttr(periods,'aria-label',uiLiveText(()=>uiReadText(i18nT("navigation.notePeriod"))));
     for(const type of Object.keys(PERIOD_NAMES) as PeriodType[]){const date=this.view.dateFor(p,today()),color=periodAccent(type);const tab=button(periods,uiLiveText(()=>uiReadText(PERIOD_NAMES[type])),()=>this.go(type,date),`lp-tab lp-${type}${type===p.type?' is-active':''}`);tab.style.setProperty('--lp-period-color',color);tab.dataset.period=type;tab.setAttribute('aria-pressed',String(type===p.type));}
     const todayGroup=el('div',nav,undefined,'lp-today-group'),divider=el('span',todayGroup,undefined,'lp-nav-divider');divider.setAttribute('aria-hidden','true');const todayButton=button(todayGroup,uiLiveText(()=>uiReadText(i18nMessage("common.today"))),()=>this.go('day',today()),'lp-today-button');navigationIcon(todayButton,'calendar-check');

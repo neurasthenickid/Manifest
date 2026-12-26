@@ -1,6 +1,6 @@
 # Manifest localization
 
-Manifest 1.0.13 bundles the eight catalogs locally. Choose the interface language at Settings → Manifest → Interface language.
+Manifest bundles the eight catalogs locally. Choose the interface language at Settings → Manifest → Interface language.
 
 ## Contract
 
@@ -27,6 +27,10 @@ New stock notes use localized headings. Existing Markdown is not rewritten for a
 | Workout | Тренировка | Workout | Training | Entraînement | Training | Trening | Entrenamiento | Treino |
 | Programme | Программа | Programme | Programm | Programme | Programma | Program | Programa | Programa |
 | Life area | Сфера жизни | Life area | Lebensbereich | Domaine de vie | Levensgebied | Sfera życia | Área de vida | Área da vida |
+
+## Printing a day
+
+The preview, print controls, accessibility labels and PDF use the same language as the widget. Changing the language while previewing updates the sheet in place, keeping the header choice, zoom and undated-task toggle. The selected date, time intervals, task and event text, exercise names and saved area names stay attached to the original records. An exported PDF remains a snapshot.
 
 ## Verification
 

@@ -34,7 +34,7 @@ export async function configureDailyNotes(io:FileIO,settings:PlannerSettings,con
  const folder=root+'/Journal/'+settings.folders.day;
  const options={...object(parsed),folder,format:await dailyFilenameFormat(io,folder),template:root+'/Templates/Obsidian Daily Notes'};
  let plugins:unknown=beforeCore===null?null:parseJSON(beforeCore);
- if(Array.isArray(plugins)){if(!plugins.every(p=>typeof p==='string'))throw i18nError(i18nMessage("dailyNotes.invalidCoreList"));plugins=[...new Set([...plugins,'daily-notes'])];}
+ if(Array.isArray(plugins)){const list:unknown[]=plugins;if(!list.every((p):p is string=>typeof p==='string'))throw i18nError(i18nMessage("dailyNotes.invalidCoreList"));plugins=[...new Set([...list,'daily-notes'])];}
  else if(plugins&&typeof plugins==='object'&&Object.values(plugins).every(v=>typeof v==='boolean'))plugins={...plugins,'daily-notes':true};
  else if(plugins!==null)throw i18nError(i18nMessage("dailyNotes.coreListUnchanged"));
  // An absent file means host defaults; do not replace all implicit core plugins.

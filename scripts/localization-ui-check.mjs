@@ -15,7 +15,7 @@ const fits=async()=>{await paint();const sizes=await page.evaluate(()=>({viewpor
 const capture=async name=>{await paint();await page.screenshot({path:`${output}/${name}.png`,fullPage:true});};
 async function fresh(lang,width=390,large=false,dark=false){
  const context=await browser.newContext({viewport:{width,height:width===844?390:950},hasTouch:width<1000,isMobile:width<1000,timezoneId:'Europe/Moscow'});
- page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4175/'))network.push(r.url());});
+ page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4175/')&&!r.url().startsWith('blob:http://127.0.0.1:4175/'))network.push(r.url());});
  await page.clock.setFixedTime(new Date('2026-11-05T09:30:00Z'));await page.goto(`http://127.0.0.1:4175/?lang=${lang}`);await page.waitForFunction(()=>window.localizationTest?.ready,null,{timeout:15000});
  if(large)await page.addStyleTag({content:'html{font-size:22px!important}body{font-size:22px!important} .life-planner{font-size:22px!important}'});
  await api('theme',dark);return context;
@@ -23,6 +23,36 @@ async function fresh(lang,width=390,large=false,dark=false){
 try{
  for(const lang of languages)for(const width of [390,1360]){
   const context=await fresh(lang,width,false,width===1360);
+  await step(`${lang}/${width}: print preview, language change and local PDF`,async()=>{
+   const before=await api('snapshot');
+   const launcher=page.locator('.lp-day-print').first();
+   assert.equal(await launcher.textContent(),await text('print.go'));
+   await launcher.click();
+   const panel=page.locator('.lp-print'),select=panel.locator('select'),canvas=panel.locator('canvas').first();
+   await canvas.waitFor({state:'visible',timeout:10000});
+   assert.equal(await panel.locator('.lp-print-bar strong').textContent(),await text('print.preview'));
+   assert.ok((await panel.locator('h3').textContent()).includes(await text('print.day')));
+   assert.ok(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth+1),'Print panel overflow');
+   assert.ok(await canvas.evaluate(n=>Math.abs(n.width/n.height-210/297)<.001));
+   await select.selectOption('line');
+   await panel.locator('.lp-print-bar button').last().click();
+   await api('setLanguage',lang==='en'?'de':'en');
+   assert.equal(await select.inputValue(),'line');
+   assert.equal(await panel.locator('.lp-print-bar button').last().textContent(),await text('print.fit'));
+   assert.equal(await select.getAttribute('aria-label'),await text('print.cover'));
+   assert.equal(await panel.locator('.lp-print-preview').getAttribute('aria-label'),await text('print.preview'));
+   await api('setLanguage',lang);
+   assert.equal(await panel.locator('option[value=am]').textContent(),await text('print.am'));
+   await panel.locator('.lp-print-bar button').last().click();
+   const actions=panel.locator('.lp-print-buttons button');
+   assert.equal(await actions.nth(1).textContent(),await text('print.save'));
+   await actions.nth(1).click();
+   await page.waitForFunction(()=>window.localizationTest.printedPdf()?.bytes>0);
+   const saved=await api('printedPdf');
+   assert.equal(saved.date,'2026-11-05');assert.equal(saved.signature,'%PDF-');
+   await actions.last().click();
+   assert.deepEqual(await api('snapshot'),before);
+  });
   await step(`${lang}/${width}: five periods and all live section headings`,async()=>{
    for(const type of ['day','week','month','quarter','year']){
     await api('open',type);await fits();

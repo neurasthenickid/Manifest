@@ -686,3 +686,33 @@ body.theme-dark .lp-stat-date-row input[type=date],body.dark .lp-stat-date-row i
 /* Translated filter names need room; keep the existing wrapping toolbar and touch targets. */
 .life-planner .lp-task-toolbar .lp-field{width:17em;flex:0 1 17em;max-width:100%}
 .life-planner.lp-mobile .lp-task-toolbar .lp-field{width:100%;flex:1 1 100%}
+
+.life-planner .lp-print{display:grid;grid-template-areas:"preview tools";grid-template-columns:minmax(0,1fr) minmax(230px,285px);gap:16px;overflow-wrap:anywhere;--lp-print-height:calc(min(100dvh,var(--lp-viewport-height,100dvh)) - 64px)}
+.life-planner .lp-print [hidden],.life-planner .lp-print [role=status]:empty{display:none!important}
+.life-planner .lp-print-tools,.life-planner .lp-print-buttons{display:flex;flex-direction:column;gap:12px}
+.life-planner .lp-print-tools{grid-area:tools;padding:10px 6px;min-width:0;text-align:left;overflow:auto;max-height:var(--lp-print-height)}
+.life-planner .lp-print-tools h3{margin:0}
+.life-planner .lp-print-info{font-size:.9em;line-height:1.55;color:var(--text-muted)}
+.life-planner .lp-print-tools .lp-field{display:flex;flex:0 0 auto;flex-direction:column;align-items:stretch;gap:6px;margin:0;width:100%;text-align:left}
+.life-planner .lp-print-tools select{width:100%;max-width:100%}
+.life-planner .lp-print-backlog{display:flex;align-items:center;gap:8px;font-size:.95em;cursor:pointer}
+.life-planner .lp-print-backlog input[type=checkbox]{margin:0;flex:none;width:18px;height:18px}
+.life-planner .lp-print-buttons{gap:8px;margin-top:6px}
+.life-planner .lp-print-buttons button{width:100%;min-height:36px;margin:0;white-space:normal}
+.life-planner .lp-print-viewer{grid-area:preview;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr);height:var(--lp-print-height);background:var(--background-secondary);border-radius:8px}
+.life-planner .lp-print-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;font-size:.9em}
+.life-planner .lp-print-bar strong{margin-right:auto}
+.life-planner .lp-print-bar button{min-width:34px;margin:0}
+.life-planner .lp-print-preview{min-height:0;overflow:auto;padding:12px;overscroll-behavior:contain}
+.life-planner .lp-print-preview canvas{display:block;width:auto;height:auto;max-height:100%;max-width:100%;margin:0 auto;box-shadow:0 2px 6px #0003}
+.life-planner .lp-print-preview.is-enlarged canvas{width:max(100%,900px);max-width:none;max-height:none}
+@media(max-width:760px){
+ .life-planner .lp-print{grid-template-areas:"tools" "preview";grid-template-columns:minmax(0,1fr);gap:8px}
+ .life-planner .lp-print-tools{gap:8px;padding:4px;max-height:none}
+ .life-planner .lp-print-buttons{flex-direction:row;flex-wrap:wrap}
+ .life-planner .lp-print-buttons button{flex:1 1 auto;width:auto;min-height:44px}
+ .life-planner .lp-print-viewer{height:min(75dvh,750px)}
+ .life-planner .lp-print-bar button{min-height:44px;min-width:44px}
+}
+.life-planner .lp-print-multiple{font-weight:700;color:var(--text-warning)}
+.life-planner .lp-print-frame{position:fixed;left:-200vw;top:0;width:1px;height:1px;border:0;pointer-events:none}

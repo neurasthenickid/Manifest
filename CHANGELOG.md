@@ -1,3 +1,18 @@
+# Manifest 1.0.17 — Print a day
+
+- Preview a daily note on A4, print it or save a PDF in `Planner/Exports`.
+- See scheduled events, favorite stars, tasks grouped by life area, habits, routines and workout checkboxes. Include undated tasks if needed.
+- Prepare tomorrow's plan in the evening with expected carryover and a morning header. Reviewing the plan leaves dates, completion and statistics unchanged.
+- Choose a local illustration, line art or a plain header. Check page breaks before printing. Busy days use the notes space first.
+- Print controls and page labels follow the same eight language settings as the rest of Manifest.
+
+The plugin ID remains `life-planner`. Existing data, the minimum Obsidian version (1.11.4) and the optional illustration collection are unchanged.
+
+# Manifest 1.0.13 — Localization
+
+- Added eight offline interface languages and automatic selection from Obsidian.
+- Kept saved records, area names, note paths and sync data unchanged when switching languages.
+
 # Manifest 1.0.12
 
 - Require the actual vault configuration directory for Daily Notes.

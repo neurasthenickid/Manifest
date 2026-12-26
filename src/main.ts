@@ -1,3 +1,4 @@
+import {localImagePath} from './appearance';
 import {localizedError as i18nError} from './i18n';
 import {onLanguageChange,type PlainKey,setAttribute} from './i18n';
 import type {Command} from 'obsidian';
@@ -185,6 +186,12 @@ export default class LifePlannerPlugin extends Plugin {
     const open=button(modal.contentEl,uiLiveText(()=>uiReadText(i18nMessage("common.open"))),()=>{open.disabled=true;void Promise.resolve().then(()=>this.openPeriod(type.value as PeriodType,parseDate(date.value.trim()))).then(()=>modal.close()).catch(e=>{error.textContent=String(e);}).finally(()=>{open.disabled=false;});});
     modal.open();
   }
+  async savePrint(date:string,bytes:ArrayBuffer){
+    if(!this.store.ready||this.store.issues.length)throw i18nError(i18nMessage('export.readErrors'));
+    const folder='Planner/Exports';await this.io.mkdir(folder);
+    const path=folder+'/Manifest-'+parseDate(date)+'-'+Date.now()+'.pdf';
+    return (await this.app.vault.createBinary(path,bytes)).path;
+  }
   async exportData(){
     if(!this.store.ready||this.store.issues.length)throw i18nError(i18nMessage("export.readErrors"));
     const kinds:RecordKind[]=['task','event','visibility','day-rating','area-rating','daily-area-rating','definition','checkin'];
@@ -218,7 +225,14 @@ class PlannerChild extends MarkdownRenderChild {
   onload(){void this.mount();}
   private async mount(){
     try{const context=await this.plugin.notes.context(this.path);if(this.disposed)return;this.releaseWidth=acquirePlannerWidth(this.containerEl);this.widget=new PlannerWidget(this.containerEl,this.plugin.store,context,{
-      headerCollection:this.plugin.headers,view:this.plugin.stateFor(this.containerEl),settings:()=>this.plugin.settings,saveSettings:next=>this.plugin.saveSettings(next),resolveMedia:(file,builtin)=>{if(builtin){const path=this.plugin.headers.resolve(file);return path?this.plugin.app.vault.adapter.getResourcePath(path):undefined;}const f=this.plugin.app.vault.getAbstractFileByPath(file);return f instanceof TFile?this.plugin.app.vault.getResourcePath(f):undefined;},openPeriod:(type,date)=>this.plugin.openPeriod(type,date,this.plugin.leafFor(this.containerEl)),openNote:path=>this.plugin.openNote(path),openArea:id=>this.plugin.openArea(id),exportData:()=>this.plugin.exportData(),recover:()=>this.plugin.recovery(),issues:()=>this.plugin.store.issues.map(i=>`${i.path}: ${i.message}`)
+      headerCollection:this.plugin.headers,view:this.plugin.stateFor(this.containerEl),settings:()=>this.plugin.settings,saveSettings:next=>this.plugin.saveSettings(next),resolveMedia:(file,builtin)=>{if(builtin){const path=this.plugin.headers.resolve(file);return path?this.plugin.app.vault.adapter.getResourcePath(path):undefined;}const f=this.plugin.app.vault.getAbstractFileByPath(file);return f instanceof TFile?this.plugin.app.vault.getResourcePath(f):undefined;},openPeriod:(type,date)=>this.plugin.openPeriod(type,date,this.plugin.leafFor(this.containerEl)),openNote:path=>this.plugin.openNote(path),openArea:id=>this.plugin.openArea(id),exportData:()=>this.plugin.exportData(),
+      savePrint:(date,bytes)=>this.plugin.savePrint(date,bytes),
+      readPrintImage:async(file,builtin)=>{
+        const vault=this.plugin.app.vault;
+        const path=builtin?this.plugin.headers.resolve(file):localImagePath(file)&&vault.getAbstractFileByPath(file) instanceof TFile?file:undefined;
+        if(!path)throw i18nError(i18nMessage('print.missing'));
+        return vault.adapter.readBinary(path);
+      },recover:()=>this.plugin.recovery(),issues:()=>this.plugin.store.issues.map(i=>`${i.path}: ${i.message}`)
     },this.module);this.plugin.applyAppearance();}catch(e){if(!this.disposed)el('p',this.containerEl,uiLiveText(()=>uiReadText(`Manifest: ${e instanceof Error?e.message:String(e)}`)),'lp-error');}
   }
   onunload(){this.disposed=true;this.widget?.destroy();this.releaseWidth?.();this.plugin.releaseChild(this);}
